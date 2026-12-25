@@ -1,0 +1,205 @@
+# Tutorium on your own server: one `docker compose` stack, nothing external to set up first.
+#
+# This is the self-hosted bundle. It differs from deploy/portainer/stack.yml, which runs our own
+# cloud: that one expects a shared database stack and a reverse proxy already on the host, because
+# ours has them. A school installing this has a fresh VM and an evening, so everything the product
+# needs is in this file — including the database — and exactly one port is published.
+#
+#   db         MySQL 8.4, on this stack's network only
+#   migrate    one-off: `platform:upgrade` (back up, migrate, check) then the first academy
+#   app        Laravel: API and webhooks                      (8080, not published)
+#   queue      queue worker
+#   scheduler  scheduler: backups, metering, cleanup
+#   web        Next.js staff client                           (published, PORT, default 8080)
+#
+# Don't run `docker compose` here by hand for an install or an upgrade: ./install.sh and
+# ./upgrade.sh exist because the order matters and rollback needs the tag written down first.
+# See docs/SELF-HOSTED.md.
+
+x-laravel: &laravel
+  # :? on the tag, not :-latest. A moving `latest` means two servers running this file a week apart
+  # are not running the same software, and neither can say which it has — the first thing you need
+  # to know when something breaks. install.sh and upgrade.sh write the tag into .env.
+  image: ${API_IMAGE:-ghcr.io/snova-labs/tutorium-api}:${IMAGE_TAG:?Set IMAGE_TAG in .env to the release you are running, e.g. v1.4.0}
+  environment:
+    APP_NAME: ${ACADEMY_NAME:-Tutorium}
+    PLATFORM_NAME: ${ACADEMY_NAME:-Tutorium}
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Set APP_KEY — install.sh generates one}
+    APP_URL: ${APP_URL:?Set APP_URL to the address people will open, e.g. https://school.example.com}
+    WEB_URL: ${APP_URL}
+    APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
+    # The release this container is running, so `platform:verify` and the upgrade log can say so.
+    APP_VERSION: ${IMAGE_TAG}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_DATABASE: ${DB_DATABASE:-tutorium}
+    DB_USERNAME: ${DB_USERNAME:-tutorium}
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD — install.sh generates one}
+    QUEUE_CONNECTION: database
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
+    FILESYSTEM_DISK: local
+    PDF_RENDERER: ${PDF_RENDERER:-php}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+    MAIL_SCHEME: ${MAIL_SCHEME:-}
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@localhost}
+    MAIL_FROM_NAME: ${ACADEMY_NAME:-Tutorium}
+    # This install is licensed, not metered: what it may do comes from the signed licence file,
+    # checked locally with no call home at all (docs/SELF-HOSTED-LICENCE.md).
+    PLATFORM_MODE: self_hosted
+    LICENCE_FILE: /var/www/html/storage/app/licence.json
+    LICENCE_PUBLIC_KEY: ${LICENCE_PUBLIC_KEY:-}
+    LICENCE_GRACE_DAYS: ${LICENCE_GRACE_DAYS:-30}
+    INSTALL_STATE_FILE: /var/www/html/storage/app/install.json
+    BACKUP_PATH: /var/www/html/storage/backups
+    BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    BACKUP_ALERT_TO: ${BACKUP_ALERT_TO:-}
+    # Public signup makes no sense on a school's own server: one academy, created below.
+    SIGNUP_OPEN: "false"
+    BILLING_PROVIDER: manual
+    FIRST_RUN_ACADEMY: ${ACADEMY_NAME:-}
+    FIRST_RUN_OWNER_NAME: ${OWNER_NAME:-}
+    FIRST_RUN_OWNER_EMAIL: ${OWNER_EMAIL:-}
+    # Empty: one is generated and printed once, in the migrate container's log.
+    FIRST_RUN_PASSWORD: ${OWNER_PASSWORD:-}
+    FIRST_RUN_TIMEZONE: ${APP_TIMEZONE:-UTC}
+    FIRST_RUN_PRESET: ${FIRST_RUN_PRESET:-blank}
+  volumes:
+    - storage:/var/www/html/storage/app
+    - backups:/var/www/html/storage/backups
+  networks:
+    - internal
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: tutorium-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-tutorium}
+      MYSQL_USER: ${DB_USERNAME:-tutorium}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD — install.sh generates one}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD — install.sh generates one}
+    volumes:
+      - database:/var/lib/mysql
+    # No published port. The database is reachable from this stack and from nowhere else; a dump is
+    # how you get data out (./upgrade.sh and the nightly backup both take one).
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging: *logging
+
+  migrate:
+    <<: *laravel
+    container_name: tutorium-migrate
+    # Back up, migrate, check, then create the first academy if .env asks for one and there is none.
+    # Both commands are safe to run on every start, which is what makes `docker compose up -d` a
+    # legitimate way to recover a half-finished upgrade.
+    command: ["sh", "-c", "php /var/www/html/artisan platform:upgrade && php /var/www/html/artisan platform:first-run --no-fail"]
+    restart: "no"
+    mem_limit: 384m
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *laravel
+    container_name: tutorium-api
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  queue:
+    <<: *laravel
+    container_name: tutorium-queue
+    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=3"]
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 15s
+
+  scheduler:
+    <<: *laravel
+    container_name: tutorium-scheduler
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    mem_limit: 192m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 15s
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/snova-labs/tutorium-web}:${IMAGE_TAG}
+    container_name: tutorium-web
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      # Server to server inside the stack: the browser never calls the API directly.
+      API_BASE_URL: http://tutorium-api:8080/api/v1
+    # The only published port in the bundle. Put your own TLS in front of it — a reverse proxy, or
+    # Cloudflare — and leave APP_URL as the address people type.
+    ports:
+      - "${PORT:-8080}:3000"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/sign-in"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - internal
+    logging: *logging
+
+volumes:
+  # Named, not paths: `docker volume inspect` finds them, and an upgrade never touches them.
+  database:
+    name: tutorium_database
+  storage:
+    name: tutorium_storage
+  backups:
+    name: tutorium_backups
+
+networks:
+  internal:
+    name: tutorium_internal

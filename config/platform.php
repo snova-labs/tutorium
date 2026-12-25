@@ -17,6 +17,19 @@ return [
     'mode' => env('PLATFORM_MODE', 'cloud'),
 
     /*
+    | The release this install is running: the container image tag, passed in as APP_VERSION by
+    | the compose file. 'dev' when nobody set it, which is what a working copy should say.
+    */
+    'version' => env('APP_VERSION', 'dev'),
+
+    /*
+    | Where `platform:upgrade` records what this install is running and what it ran before. Kept
+    | in a file rather than the database on purpose: the answer to "which tag do I go back to?"
+    | must survive the database being the thing that went wrong.
+    */
+    'install_state' => env('INSTALL_STATE_FILE', storage_path('app/install.json')),
+
+    /*
     | Where people use the product: the staff client (web/). Links in emails point here. Falls back
     | to APP_URL when the API and the client share an address.
     */

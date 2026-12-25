@@ -4,6 +4,10 @@ _Applies to the Oracle Ampere A1 server (2 OCPU, 12 GB, ARM) described in the se
 Portainer-managed stacks, a shared `mysql` stack on the external `db` network, and the domain
 `jayshyampatel.com.np` on Cloudflare._
 
+_A school running Tutorium on its own server wants **docs/SELF-HOSTED.md** instead: the bundle in
+`deploy/self-hosted/` carries its own database and installs with one command, because that install
+has none of the shared pieces this page assumes._
+
 ## What runs where
 
 ```

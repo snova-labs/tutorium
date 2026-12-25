@@ -94,7 +94,12 @@ final class PlatformVerifier
         }
 
         return $problems === []
-            ? CheckResult::ok('Settings', sprintf('%s, debug %s', app()->environment(), config('app.debug') ? 'on' : 'off'))
+            ? CheckResult::ok('Settings', sprintf(
+                '%s, debug %s, %s',
+                app()->environment(),
+                config('app.debug') ? 'on' : 'off',
+                config('platform.version'),
+            ))
             : CheckResult::fail('Settings', implode('; ', $problems));
     }
 
