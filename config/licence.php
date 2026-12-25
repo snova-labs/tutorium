@@ -23,6 +23,16 @@ return [
     'public_key' => env('LICENCE_PUBLIC_KEY', ''),
 
     /*
+    | The signing key's secret half, as 128 hex characters — VENDOR SIDE ONLY.
+    |
+    | This belongs on the machine that issues licences and nowhere else. A customer's install has
+    | no use for it: it verifies with the public half, and a build that carried the secret would
+    | hand every customer the ability to write their own licence. Left empty, the operator console
+    | refuses to issue rather than signing with something improvised.
+    */
+    'signing_key' => env('LICENCE_SIGNING_KEY', ''),
+
+    /*
     | How long a licence keeps working after it expires. A renewal that is late by a day must
     | never take an academy's register away in the middle of a lesson; after the grace period the
     | install stops taking new enrollments and keeps every export.
