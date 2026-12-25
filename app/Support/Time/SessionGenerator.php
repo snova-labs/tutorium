@@ -187,7 +187,7 @@ final class SessionGenerator
      */
     private function existingKeys(Batch $batch, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return ClassSession::withTrashed()
+        $keys = ClassSession::withTrashed()
             ->where('batch_id', $batch->getKey())
             ->whereNotNull('generated_from_slot_id')
             ->whereBetween('session_local_date', [
@@ -195,9 +195,11 @@ final class SessionGenerator
                 $to->setTimezone($batch->timezone)->toDateString(),
             ])
             ->get(['generated_from_slot_id', 'session_local_date'])
-            ->mapWithKeys(fn (ClassSession $s) => [
-                $s->generated_from_slot_id.'|'.$s->session_local_date->toDateString() => true,
-            ])
+            ->map(fn (ClassSession $s): string => $s->generated_from_slot_id.'|'.$s->session_local_date->toDateString())
             ->all();
+
+        // array_fill_keys rather than mapWithKeys: the value here is a presence marker, and this
+        // says so in the type rather than leaving every caller to wonder what a false would mean.
+        return array_fill_keys($keys, true);
     }
 }

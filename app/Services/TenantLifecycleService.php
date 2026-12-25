@@ -187,6 +187,9 @@ final class TenantLifecycleService
         $from = $tenant->status;
 
         return DB::transaction(function () use ($tenant, $operator, $status, $reason, $attributes, $from): Tenant {
+            // The caller's extra attributes are validated input, so $fillable is what vouches for
+            // their names — same reasoning as LearnerService::create.
+            // @phpstan-ignore argument.type
             $this->tenancy->withoutScoping(fn () => $tenant->fill(['status' => $status] + $attributes)->save());
 
             // Written into the customer's own log, not only ours. An account that goes read-only
