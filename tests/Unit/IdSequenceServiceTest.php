@@ -102,6 +102,9 @@ final class IdSequenceServiceTest extends TestCase
             $service = app(IdSequenceService::class);
 
             $this->assertSame('RPT-00042', $service->peek('report'));
+            // Peeking twice must not consume the number. phpstan assumes the second call returns
+            // what the first did; that assumption is the bug this asserts against.
+            // @phpstan-ignore method.alreadyNarrowedType
             $this->assertSame('RPT-00042', $service->peek('report'));
             $this->assertSame('RPT-00042', $service->next('report'));
         });
