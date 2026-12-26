@@ -1,0 +1,22 @@
+{
+    "columns": {
+        "number": "Number",
+        "name": "Name",
+        "legal_name": "Legal name",
+        "date_of_birth": "Date of birth",
+        "email": "Email",
+        "phone": "Phone",
+        "guardian": "Main guardian",
+        "guardian_email": "Main guardian email",
+        "status": "Status",
+        "status_changed_on": "Status changed on",
+        "country": "Country",
+        "home_timezone": "Home timezone"
+    },
+    "default": [
+        "number",
+        "name",
+        "guardian",
+        "status"
+    ]
+}

@@ -16,6 +16,8 @@ export interface Learner {
   name: { legal: string; preferred: string | null; display: string };
   date_of_birth: string | null;
   country: string | null;
+  /** Sent on every learner, not only the detail view: the list can be shown with this column. */
+  home_timezone: string | null;
   contact: { email: string | null; phone: string | null };
   status: { id: number; name?: string; reason: string | null; changed_on: string | null };
   guardians?: { id: number; name: string; email: string | null; phone: string | null }[];
@@ -460,7 +462,6 @@ export interface Guardian {
 }
 
 export interface LearnerDetail extends Omit<Learner, "guardians"> {
-  home_timezone: string | null;
   guardians: Guardian[];
   enrollments: (Enrollment & {
     enrolled_on: string;
