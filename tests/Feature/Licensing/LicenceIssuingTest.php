@@ -199,6 +199,67 @@ final class LicenceIssuingTest extends TestCase
             ->assertJsonPath('data.signing_key_configured', true);
     }
 
+    #[Test]
+    public function a_list_of_feature_names_is_refused_rather_than_signed_into_nothing(): void
+    {
+        // The natural mistake, and the one that used to cost a customer a feature they had paid
+        // for: ["sso"] signs, verifies, and reads back on their server under the key 0.
+        $this->issue(['features' => ['sso', 'reports']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('features');
+
+        $this->issue(['features' => ['sso' => 'yes']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('features.sso');
+
+        $this->assertSame(0, IssuedLicence::query()->count());
+    }
+
+    #[Test]
+    public function a_named_feature_reaches_the_customers_install_under_that_name(): void
+    {
+        $id = $this->issue(['features' => ['sso' => true, 'exports' => false]])
+            ->assertCreated()
+            ->json('data.licence.id');
+
+        $licence = $this->asInstalledOn($this->download($id));
+
+        $this->assertNotNull($licence);
+        $this->assertTrue($licence->entitlements()['sso']);
+        $this->assertFalse($licence->entitlements()['exports']);
+    }
+
+    #[Test]
+    public function a_number_taken_between_reading_and_writing_is_retried_not_returned_as_an_error(): void
+    {
+        // What two operators issuing at the same instant produce, and what lockForUpdate() cannot
+        // prevent when there is no row yet to lock: nextId() reads, and by the time the insert
+        // lands the number has gone. The listener below reproduces exactly that, once.
+        $taken = (string) $this->issue()->assertCreated()->json('data.licence.id');
+        $collided = false;
+
+        IssuedLicence::creating(function (IssuedLicence $licence) use (&$collided, $taken): void {
+            if (! $collided) {
+                $collided = true;
+                $licence->licence_id = $taken;
+            }
+        });
+
+        try {
+            $second = (string) $this->issue()->assertCreated()->json('data.licence.id');
+        } finally {
+            IssuedLicence::flushEventListeners();
+        }
+
+        $this->assertTrue($collided, 'The clash this test is about never happened.');
+        $this->assertNotSame($taken, $second);
+        $this->assertSame(2, IssuedLicence::query()->count());
+
+        // And the licence that came back is a real one, not a half-written row from the attempt
+        // that failed: the customer's install still accepts it.
+        $this->assertNotNull($this->asInstalledOn($this->download($second)));
+    }
+
     /**
      * @param array<string, mixed> $overrides
      * @return TestResponse<JsonResponse>

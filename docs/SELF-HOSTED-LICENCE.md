@@ -124,6 +124,10 @@ POST /operator/v1/licences
 }
 ```
 
+Features are named, never listed. `{"sso": true}` grants SSO; `["sso"]` is refused, because the
+customer's install looks each feature up by name — a list would sign and verify perfectly and grant
+nothing at all.
+
 The console allocates the identifier (`LIC-<year>-<four digits>`, counted per year of issue), signs
 the claims, stores the envelope and **reads it back through the same verifier the customer's server
 uses** before answering. A licence it cannot verify is never handed over.

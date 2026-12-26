@@ -53,7 +53,12 @@ final class LicenceController
             // for a trial or a demonstration.
             'expires_on' => ['required', 'date', 'after_or_equal:issued_on'],
             'max_learners' => ['nullable', 'integer', 'min:1'],
-            'features' => ['nullable', 'array'],
+            // Named, not listed. A licence's features are read back by name on the customer's
+            // server (array_key_exists($key, $features)), so ["sso"] would sign cleanly, verify
+            // cleanly, show in this console as granted, and grant nothing at all: the keys on the
+            // other side would be 0 and 1. The shape is the whole meaning here, so it is checked.
+            'features' => ['nullable', 'array', self::namedFeatures(...)],
+            'features.*' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -102,6 +107,24 @@ final class LicenceController
             'Content-Type' => 'application/json',
             'Content-Disposition' => 'attachment; filename="'.$licence->fileName().'"',
         ]);
+    }
+
+    /**
+     * Features must be named rather than listed.
+     *
+     * A list is the natural mistake and the silent one: it signs, it verifies, and this console
+     * reports it as granted, while the customer's install looks each feature up by name and finds
+     * keys 0 and 1. Nobody learns otherwise until they say a feature they paid for is off.
+     */
+    private static function namedFeatures(string $attribute, mixed $value, callable $fail): void
+    {
+        foreach (array_keys((array) $value) as $key) {
+            if (! is_string($key) || $key === '') {
+                $fail('Features must be named, as {"sso": true}. A list of names would grant nothing.');
+
+                return;
+            }
+        }
     }
 
     private function find(string $licenceId): IssuedLicence

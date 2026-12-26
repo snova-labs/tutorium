@@ -9,6 +9,7 @@ use App\Models\Operator;
 use App\Support\Licensing\LicenceFile;
 use App\Support\Licensing\LicenceProblem;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -51,9 +52,39 @@ final class LicenceIssuer
         $maxLearners = $attributes['max_learners'] ?? null;
         $notes = $attributes['notes'] ?? null;
 
+        // Retried rather than locked. lockForUpdate() cannot lock a row that is not there yet, and
+        // the first licence of a calendar year has none to lock: two operators issuing at that
+        // moment would both read "no rows", both compute LIC-2027-0001, and the second would meet
+        // the unique index as a 500. The index is what actually guarantees the number is unique,
+        // so the honest answer is to let it do that and take the next one.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->signOne($attributes, $by, $secret, $issuedOn, $expiresOn, $features, $maxLearners, $notes);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 5) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /**
+     * One attempt at allocating a number and signing against it.
+     *
+     * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $features
+     */
+    private function signOne(
+        array $attributes,
+        Operator $by,
+        string $secret,
+        CarbonImmutable $issuedOn,
+        CarbonImmutable $expiresOn,
+        array $features,
+        ?int $maxLearners,
+        ?string $notes,
+    ): IssuedLicence {
         return DB::transaction(function () use ($attributes, $by, $secret, $issuedOn, $expiresOn, $features, $maxLearners, $notes): IssuedLicence {
-            // Inside the transaction, and with the row locked by the unique index on licence_id:
-            // two operators issuing at once must not both be handed LIC-2026-0007.
             $licenceId = $this->nextId($issuedOn);
 
             $claims = [
@@ -111,7 +142,12 @@ final class LicenceIssuer
         return $licence->envelope;
     }
 
-    /** LIC-<year>-<four digits>, counted per calendar year of issue. */
+    /**
+     * LIC-<year>-<four digits>, counted per calendar year of issue.
+     *
+     * The lock narrows the window where rows already exist; it is not the guarantee. That is the
+     * unique index on licence_id, with issue() retrying when it fires.
+     */
     private function nextId(CarbonImmutable $issuedOn): string
     {
         $prefix = sprintf('LIC-%s-', $issuedOn->format('Y'));
