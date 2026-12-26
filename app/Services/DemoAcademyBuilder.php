@@ -862,17 +862,22 @@ final class DemoAcademyBuilder
 
         foreach ($plan as $handle => $send) {
             $batch = $this->batches[$handle];
-            $finished = array_values(array_filter(
+
+            // Chosen by the moment the reports would be written, not by the day the period ended.
+            // Those are different instants, and the timeline silently drops anything queued after
+            // now: a period that ended three days ago, whose 10:30 slot is still to come, used to
+            // be picked here and then have its whole report step discarded without a word.
+            $written = array_values(array_filter(
                 $this->periods->forBatch($batch),
-                fn (PeriodBoundary $p) => CarbonImmutable::parse($p->endsLocalDate->toDateString(), $this->profile['timezone'])->lessThan($this->today->subDays(3)),
+                fn (PeriodBoundary $p) => $this->reportsWrittenAt($p)->lessThanOrEqualTo($this->today),
             ));
 
-            if ($finished === []) {
+            if ($written === []) {
                 continue;
             }
 
-            $period = end($finished);
-            $on = CarbonImmutable::parse($period->endsLocalDate->toDateString(), $this->profile['timezone'])->addDays(3)->setTime(10, 30);
+            $period = end($written);
+            $on = $this->reportsWrittenAt($period);
 
             $this->at($on, 7, function () use ($batch, $period, $send): void {
                 $this->actAs('manager');
@@ -933,6 +938,14 @@ final class DemoAcademyBuilder
     }
 
     /** @param callable(): void $run */
+    /** When a period's reports get written: a few days after it ended, mid-morning. */
+    private function reportsWrittenAt(PeriodBoundary $period): CarbonImmutable
+    {
+        return CarbonImmutable::parse($period->endsLocalDate->toDateString(), $this->profile['timezone'])
+            ->addDays(3)
+            ->setTime(10, 30);
+    }
+
     private function at(CarbonImmutable $at, int $order, callable $run): void
     {
         // Earliest first; at the same instant, lower order first, then the order queued.
