@@ -82,4 +82,59 @@ final class Invoice extends Model
     {
         return number_format($this->total_minor / 100, 2).' '.$this->currency;
     }
+
+    /**
+     * Every figure on this invoice, and where each came from.
+     *
+     * One method, read by both the API and the PDF, because SL-410 asks for the same traceable
+     * figures in both and the only way to be sure of that is for there to be one set of them.
+     * A screen or a document may lay these out differently; neither may compute them.
+     *
+     * @return array<string, mixed>
+     */
+    public function figures(): array
+    {
+        $this->loadMissing('lines');
+
+        return [
+            'number' => $this->number,
+            'status' => $this->status,
+            'currency' => $this->currency,
+            'period' => [
+                'start' => $this->period_start->toDateString(),
+                'end' => $this->period_end->toDateString(),
+            ],
+            'quantity' => $this->quantity,
+            // Traceable by design: the day the figure came from. The date, not a sentence about
+            // it — a screen writes the sentence, in the reader's own date format.
+            'basis_date' => $this->quantity_basis_date?->toDateString(),
+            'unit_price' => $this->money($this->unit_price_minor),
+            'subtotal' => $this->money($this->subtotal_minor),
+            'minimum_adjustment' => $this->money($this->minimum_adjustment_minor),
+            'tax' => $this->money($this->tax_minor),
+            'tax_note' => $this->tax_note,
+            'total' => $this->total(),
+            'notes' => $this->notes,
+            'issued_on' => $this->issued_at?->toDateString(),
+            'paid_on' => $this->paid_at?->toDateString(),
+            'lines' => $this->lines->sortBy('sort')->values()
+                ->map(fn (InvoiceLine $line): array => [
+                    'description' => $line->description,
+                    'period' => [
+                        'start' => $line->period_start->toDateString(),
+                        'end' => $line->period_end->toDateString(),
+                    ],
+                    'quantity' => $line->quantity,
+                    'basis_date' => $line->quantity_basis_date?->toDateString(),
+                    'unit_price' => $this->money($line->unit_price_minor),
+                    'amount' => $this->money($line->amount_minor),
+                ])->all(),
+        ];
+    }
+
+    /** Minor units are what the database holds; this is the only place they become readable. */
+    private function money(int $minor): string
+    {
+        return number_format($minor / 100, 2).' '.$this->currency;
+    }
 }

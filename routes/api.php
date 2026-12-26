@@ -241,6 +241,8 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('usage', [UsageController::class, 'meter'])->name('api.usage.meter');
         Route::get('usage/invoices', [UsageController::class, 'invoices'])->name('api.usage.invoices');
+        Route::get('usage/invoices/{number}/pdf', [UsageController::class, 'invoicePdf'])
+            ->name('api.usage.invoices.pdf');
 
         // Team. Inside the authenticated group like everything else: the controller asks the
         // signed-in user what they may grant, and the trial status belongs to their tenant.

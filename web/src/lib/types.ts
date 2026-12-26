@@ -216,15 +216,37 @@ export interface LicenceStatus {
   } | null;
 }
 
+export interface UsageInvoiceLine {
+  description: string;
+  period: { start: string; end: string };
+  quantity: number;
+  /** The day this line's own count came from; a plan change mid-period gives each line its own. */
+  basis_date: string | null;
+  unit_price: string;
+  amount: string;
+}
+
 export interface UsageInvoice {
   number: string;
   period: { start: string; end: string };
   quantity: number;
   /** The day the quantity came from, so any figure can be traced back to a day. */
   basis_date: string | null;
+  currency: string;
+  unit_price: string;
+  subtotal: string;
+  minimum_adjustment: string;
+  tax: string;
+  tax_note: string | null;
   total: string;
   status: string;
-  notes: string | null;
+  /** How the figure was reached, as written when the invoice was raised. */
+  notes: string[] | null;
+  issued_on: string | null;
+  paid_on: string | null;
+  lines: UsageInvoiceLine[];
+  /** Where the same figures can be had as a PDF (the API's own URL, which needs a token). */
+  download: string;
 }
 
 export interface AcademySetting {

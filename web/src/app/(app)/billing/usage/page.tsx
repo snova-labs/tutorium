@@ -220,9 +220,25 @@ export default async function UsagePage() {
                           {item.basis_date &&
                             ` · Peak of ${item.quantity} on ${formatLocalDateShort(item.basis_date)}`}
                         </p>
-                        {item.notes && <p className="text-xs text-muted-foreground">{item.notes}</p>}
+                        {/* One line per note: they are separate statements about how the figure
+                            was reached, and running them together reads as one long sentence. */}
+                        {item.notes?.map((note) => (
+                          <p key={note} className="text-xs text-muted-foreground">
+                            {note}
+                          </p>
+                        ))}
                       </div>
-                      <p className="text-sm tabular-nums">{item.total}</p>
+                      <div className="flex items-baseline gap-3">
+                        <p className="text-sm tabular-nums">{item.total}</p>
+                        {/* A file download from a route handler, not a page: a plain link, so the
+                            browser saves it. Accounts departments file the PDF, not the screen. */}
+                        <a
+                          href={`/billing/usage/invoices/${item.number}`}
+                          className="text-xs underline underline-offset-4 hover:no-underline"
+                        >
+                          PDF
+                        </a>
+                      </div>
                     </li>
                   ))}
                 </ul>
