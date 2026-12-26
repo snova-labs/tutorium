@@ -111,6 +111,10 @@ final class TrialLifecycleTest extends TestCase
         $this->assertSame(1, $service->sendDueReminders()['sent']);
 
         $this->travel(1)->days();
+        // The repeat is the test: a day later the scheduler sends the *next* threshold's
+        // reminder rather than nothing. phpstan narrows the second call to the first one's
+        // value, which is the assumption this line exists to disprove.
+        // @phpstan-ignore method.alreadyNarrowedType
         $this->assertSame(1, $service->sendDueReminders()['sent']);
 
         Notification::assertSentTimes(TrialEndingNotification::class, 2);

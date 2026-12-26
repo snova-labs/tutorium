@@ -25,6 +25,10 @@ final class LearnerService
             $attributes['status_changed_on'] ??= now()->toDateString();
 
             $learner = new Learner;
+            // larastan wants keys it can name at analysis time; these arrive from validated
+            // request input and Filament forms, so only $fillable can vouch for them — which is
+            // exactly fill()'s job, and why this is a mass assignment rather than a setter.
+            // @phpstan-ignore argument.type
             $learner->fill($attributes)->save();
 
             return $learner;

@@ -72,6 +72,7 @@ config/
   licence.php             Self-hosted licence file, its public key and grace period
 database/migrations/      Schema, in dependency order
 tests/Feature/Tenancy/    Isolation harness (blocking check in CI)
+deploy/self-hosted/       A school's own install: compose.yml, install.sh, upgrade.sh
 docs/specs/               SL-PRD-000 … SL-PLN-008
 docs/adr/                 Architecture decision records
 docs/generators/          Scripts that produce the specification documents
