@@ -69,6 +69,22 @@ final class DemoTest extends TestCase
     }
 
     #[Test]
+    public function reports_survive_a_period_that_ended_exactly_three_days_ago(): void
+    {
+        // 26 December 2026 is the day the arithmetic lines up: the last four-week block ends on
+        // the 23rd, its reports are written three days later at 10:30, and a build before that
+        // hour queues them in the future -- where the timeline drops them silently. The academy
+        // looked complete and had no reports in it at all.
+        $this->travelTo('2026-12-26 09:00:00');
+
+        $this->postJson('/api/v1/demo', ['password' => 'open-sesame'])->assertStatus(202);
+
+        app(TenantContext::class)->runAs($this->tenant(self::ONE), function (): void {
+            $this->assertGreaterThan(10, Report::query()->count());
+        });
+    }
+
+    #[Test]
     public function the_wrong_password_changes_nothing(): void
     {
         $this->postJson('/api/v1/demo', ['password' => 'guess'])->assertStatus(422)->assertJsonValidationErrors('password');
