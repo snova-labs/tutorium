@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Operator\AuthController;
 use App\Http\Controllers\Operator\ImpersonationController;
+use App\Http\Controllers\Operator\LicenceController;
 use App\Http\Controllers\Operator\TenantController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,13 @@ Route::post('tenants/{tenant}/reactivate', [TenantController::class, 'reactivate
 Route::post('tenants/{tenant}/cancel', [TenantController::class, 'cancel'])->name('operator.tenants.cancel');
 Route::post('tenants/{tenant}/purge', [TenantController::class, 'purge'])->name('operator.tenants.purge');
 Route::post('tenants/{tenant}/export', [TenantController::class, 'export'])->name('operator.tenants.export');
+
+// Licences for self-hosted customers (SL-503). Issuing signs with the release key, so these
+// routes do nothing at all on a machine without LICENCE_SIGNING_KEY — see docs/SELF-HOSTED-LICENCE.md.
+Route::get('licences', [LicenceController::class, 'index'])->name('operator.licences.index');
+Route::post('licences', [LicenceController::class, 'store'])->name('operator.licences.store');
+Route::get('licences/{licence}', [LicenceController::class, 'show'])->name('operator.licences.show');
+Route::get('licences/{licence}/file', [LicenceController::class, 'download'])->name('operator.licences.download');
 
 Route::get('support-access', [ImpersonationController::class, 'index'])->name('operator.impersonation.index');
 Route::post('tenants/{tenant}/support-access', [ImpersonationController::class, 'start'])

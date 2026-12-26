@@ -15,6 +15,7 @@ subscription, `platform:licence` says so, and no licence is read.
 | `PLATFORM_MODE` | `cloud` | Set to `self_hosted` to resolve entitlements from a licence file |
 | `LICENCE_FILE` | `storage/app/licence.json` | Where the licence lives |
 | `LICENCE_PUBLIC_KEY` | *(empty)* | The signing key's public half, 64 hex characters, published with the release |
+| `LICENCE_SIGNING_KEY` | *(empty)* | **Vendor side only.** The secret half, 128 hex characters, on the machine that issues licences. Never on a customer's install |
 | `LICENCE_GRACE_DAYS` | `30` | How long an expired licence keeps working |
 | `LICENCE_WARN_AT_PERCENT` | `90` | How full the learner cap has to be before the product starts saying so |
 
@@ -96,7 +97,60 @@ Two further details, both deliberate:
 ## Issuing a licence (vendor side)
 
 The secret key never goes near an install. Generate the pair once, publish the public half with the
-release, and keep the secret half wherever release signing keys live.
+release, and keep the secret half wherever release signing keys live:
+
+```bash
+php artisan platform:licence-keys
+```
+
+It prints both halves and writes neither — a secret a command drops into a file is a secret that
+ends up committed. Put `LICENCE_SIGNING_KEY` on the machine that issues licences, and nowhere else.
+`LICENCE_PUBLIC_KEY` goes into the release and into every customer's `.env`.
+
+Rotating the key does **not** invalidate licences already issued: a build verifies against the key
+it shipped with. Plan a rotation around a release.
+
+### From the operator console
+
+```http
+POST /operator/v1/licences
+{
+  "licensee": "Sunrise Academy",
+  "issued_on": "2026-01-01",
+  "expires_on": "2027-01-01",
+  "max_learners": 500,
+  "features": {"sso": true},
+  "notes": "Three branches, annual."
+}
+```
+
+Features are named, never listed. `{"sso": true}` grants SSO; `["sso"]` is refused, because the
+customer's install looks each feature up by name — a list would sign and verify perfectly and grant
+nothing at all.
+
+The console allocates the identifier (`LIC-<year>-<four digits>`, counted per year of issue), signs
+the claims, stores the envelope and **reads it back through the same verifier the customer's server
+uses** before answering. A licence it cannot verify is never handed over.
+
+| | |
+|---|---|
+| `GET /operator/v1/licences` | what we have issued, soonest to expire first; `?q=` by licensee, `?expiring=1` for the next 60 days |
+| `GET /operator/v1/licences/{id}` | one licence, with who issued it |
+| `GET /operator/v1/licences/{id}/file` | the file itself, as an attachment |
+
+Download returns the stored bytes, not a fresh signature: re-signing identical claims produces a
+different file, and a customer comparing the licence they were sent twice should not find two
+different things.
+
+On a machine with no `LICENCE_SIGNING_KEY` these endpoints answer `503` and store nothing, rather
+than signing with something improvised. `max_learners` omitted or `null` means unlimited, which is
+not the same as a cap of `0`.
+
+**There is no revocation.** A licence is verified offline on a machine that may never speak to us
+again, so a revoked flag here would change nothing on the customer's server while looking, in our
+own console, like an enforcement that exists. Licences end by expiring.
+
+### By hand
 
 ```php
 [$public, $secret] = \App\Support\Licensing\LicenceFile::keypair();
@@ -111,7 +165,7 @@ file_put_contents('licence.json', \App\Support\Licensing\LicenceFile::sign([
 ], $secret));
 ```
 
-Then verify it the way the customer's install will, before sending it:
+Either way, verify it as the customer's install will before sending it:
 
 ```bash
 LICENCE_PUBLIC_KEY=$public php artisan platform:licence --file=licence.json

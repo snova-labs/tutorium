@@ -31,6 +31,7 @@ use App\Models\Import;
 use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\IssuedLicence;
 use App\Models\Learner;
 use App\Models\LearnerStatus;
 use App\Models\MakeupLink;
@@ -165,6 +166,9 @@ return [
         PendingSignup::class,
         // Backups and restore drills cover the whole platform, every tenant at once (SL-415).
         BackupRun::class,
+        // A self-hosted customer usually has no tenant here at all: their copy is the tenant,
+        // and it runs on their own server (SL-503).
+        IssuedLicence::class,
         // Operators have no tenant, and at sign-in no tenant is bound yet. Always reached through
         // its subject (an operator or a user), never queried bare (SignInCodes).
         SignInCode::class,
