@@ -19,6 +19,10 @@ Schedule::call(fn () => app(ImpersonationService::class)->closeExpired())
 Schedule::job(new TakeUsageSnapshotsJob)->dailyAt('02:00');
 
 Schedule::command('platform:trials')->dailyAt('08:00')->name('trials');
+
+// Runs before the day's work starts: an academy whose paid period ended overnight should find
+// itself read-only when it signs in, on the date it was told, not hours later.
+Schedule::command('platform:cancellations')->dailyAt('00:30')->name('cancellations');
 Schedule::call(fn () => SignupAttempt::query()
     ->where('attempted_at', '<', now()->subDays(14))->delete())
     ->weekly()->name('purge-signup-attempts');

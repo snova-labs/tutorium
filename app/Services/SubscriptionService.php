@@ -13,6 +13,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -42,6 +43,7 @@ final class SubscriptionService
     public function __construct(
         private readonly TenantContext $tenancy,
         private readonly EntitlementService $entitlements,
+        private readonly TenantLifecycleService $lifecycle,
     ) {}
 
     public function subscribe(Tenant $tenant, Plan $plan, string $provider = 'manual'): Subscription
@@ -158,6 +160,52 @@ final class SubscriptionService
 
             return $subscription->refresh();
         });
+    }
+
+    /**
+     * Carry out the cancellations whose paid period has run out.
+     *
+     * Without this a cancellation is a flag nobody reads: the account keeps working past the date
+     * the customer was told it would stop, and the retention clock that governs deletion never
+     * starts, so purge() can never run either. Idempotent — a subscription that has already ended
+     * is skipped, so a second run in a day changes nothing.
+     *
+     * @return array{ended: int}
+     */
+    public function endDueCancellations(): array
+    {
+        $ended = 0;
+
+        /** @var Collection<int, Subscription> $due */
+        $due = $this->tenancy->withoutScoping(fn () => Subscription::query()
+            ->where('cancel_at_period_end', true)
+            ->where('status', '!=', Subscription::CANCELLED)
+            ->whereDate('current_period_end', '<', now()->toDateString())
+            ->with('tenant')
+            ->get());
+
+        foreach ($due as $subscription) {
+            $tenant = $subscription->tenant;
+
+            if (! $tenant instanceof Tenant || $tenant->isPurged()) {
+                continue;
+            }
+
+            DB::transaction(function () use ($subscription, $tenant): void {
+                $this->tenancy->withoutScoping(fn () => $subscription->update([
+                    'status' => Subscription::CANCELLED,
+                    'cancelled_at' => now(),
+                ]));
+
+                // The account goes read-only and the retention clock starts here, not at the
+                // moment the customer clicked cancel: they paid through the end of the period.
+                $this->lifecycle->endPaidPeriod($tenant, $subscription->current_period_end);
+            });
+
+            $ended++;
+        }
+
+        return ['ended' => $ended];
     }
 
     /** Undo a cancellation that has not yet taken effect. */

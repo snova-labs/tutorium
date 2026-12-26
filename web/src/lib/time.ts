@@ -105,3 +105,15 @@ export function viewerTimeDiffers(
 
   return formatDateTimeIn(utcInstant, batchZone) !== formatDateTimeIn(utcInstant, viewerZone);
 }
+
+/**
+ * Rewrite the ISO dates inside a sentence the API composed, leaving the words alone.
+ *
+ * The cancellation disclosure is written server-side so the screen that asks and the answer that
+ * confirms quote the same sentences. That makes the dates ISO, which is not how the rest of the
+ * client speaks — so the dates are formatted here at the last moment, and the sentence, including
+ * which dates it names, still comes from one place (SL-409).
+ */
+export function withReadableDates(text: string, locale = "en-GB"): string {
+  return text.replace(/\d{4}-\d{2}-\d{2}/g, (iso) => formatLocalDateShort(iso, locale));
+}

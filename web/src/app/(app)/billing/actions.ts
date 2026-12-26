@@ -90,3 +90,48 @@ export async function convertTrial(_: BillingActionState, formData: FormData): P
 
   return { message: result.message };
 }
+
+/**
+ * Confirm a cancellation the customer has already read the terms for.
+ *
+ * The typed date is checked against the terms on screen before anything is sent: it is the one
+ * moment in the product that ends in data being deleted, and a stale page showing last week's
+ * dates must not be confirmable.
+ */
+export async function cancelSubscription(
+  _state: BillingActionState,
+  formData: FormData,
+): Promise<BillingActionState> {
+  const confirmation = String(formData.get("confirm_date") ?? "").trim();
+  const expected = String(formData.get("service_ends_on") ?? "").trim();
+
+  if (confirmation !== expected) {
+    return { error: `Type ${expected} to confirm — the date your academy stops working.` };
+  }
+
+  try {
+    await api<{ data: unknown }>("billing/cancel", {
+      method: "POST",
+      json: { reason: String(formData.get("reason") ?? "").trim() || undefined },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+
+  revalidatePath("/", "layout");
+
+  return { message: "Cancelled. Nothing has been deleted, and you can undo this until the date above." };
+}
+
+/** Undo a cancellation that has not taken effect yet. */
+export async function resumeSubscription(): Promise<BillingActionState> {
+  try {
+    await api<{ data: unknown }>("billing/resume", { method: "POST" });
+  } catch (error) {
+    return failure(error);
+  }
+
+  revalidatePath("/", "layout");
+
+  return { message: "Your academy carries on as before. Nothing was scheduled for deletion." };
+}
