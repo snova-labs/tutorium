@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/app/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { api, type Paginated } from "@/lib/api";
+import { api, type PaginatedWithColumns } from "@/lib/api";
+import { chosenColumns, LEARNER_CELLS } from "@/lib/learner-cells";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Learner } from "@/lib/types";
@@ -20,14 +20,22 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
   const page = typeof params.page === "string" ? Number(params.page) || 1 : 1;
+  const askedColumns = params.columns;
 
   const [me, terms, learners] = await Promise.all([
     getMe(),
     getTerms(),
-    api<Paginated<Learner>>("learners", { query: { q, page } }),
+    api<PaginatedWithColumns<Learner>>("learners", { query: { q, page } }),
   ]);
 
   const lastPage = learners.meta?.last_page ?? 1;
+  const columns = chosenColumns(learners.columns, learners.default_columns, askedColumns);
+
+  // The file is built from exactly this query string, so what downloads is what is on screen.
+  const exportQuery = new URLSearchParams();
+  if (q) exportQuery.set("q", q);
+  for (const key of columns) exportQuery.append("columns[]", key);
+  const exportHref = `/learners/export?${exportQuery.toString()}`;
 
   return (
     <>
@@ -35,56 +43,88 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
         title={terms.learner.plural}
         description={learners.meta ? `${learners.meta.total} on file` : undefined}
         actions={
-          can(me, "learners.create") && (
-            <>
+          <>
+            {can(me, "data.export") && (
               <Button asChild variant="outline">
-                <Link href="/learners/import">Import</Link>
+                {/* A route handler, not a page: a plain link, so the browser saves the file. */}
+                <a href={exportHref}>Export</a>
               </Button>
-              <Button asChild>
-                <Link href="/learners/new">Add learner</Link>
-              </Button>
-            </>
-          )
+            )}
+            {can(me, "learners.create") && (
+              <>
+                <Button asChild variant="outline">
+                  <Link href="/learners/import">Import</Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/learners/new">Add learner</Link>
+                </Button>
+              </>
+            )}
+          </>
         }
       />
 
-      <form className="mb-4 max-w-sm" role="search">
-        <Input name="q" defaultValue={q} placeholder="Search by name or number" aria-label="Search learners" />
+      {/* One form for both: the search and the columns are what the export is built from, so
+          they are applied together and end up in one query string. */}
+      <form className="mb-4 flex flex-wrap items-start gap-3" role="search">
+        <Input
+          name="q"
+          defaultValue={q}
+          placeholder="Search by name or number"
+          aria-label="Search learners"
+          className="max-w-sm"
+        />
+
+        <details className="rounded-md border bg-card px-3 py-2 text-sm">
+          <summary className="cursor-pointer select-none">Columns</summary>
+          <fieldset className="mt-3 grid gap-2 sm:grid-cols-2">
+            <legend className="sr-only">Columns to show</legend>
+            {Object.entries(learners.columns).map(([key, heading]) => (
+              <label key={key} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="columns"
+                  value={key}
+                  defaultChecked={columns.includes(key)}
+                  className="size-4 rounded border-input"
+                />
+                {heading}
+              </label>
+            ))}
+          </fieldset>
+        </details>
+
+        <Button type="submit" variant="outline">
+          Apply
+        </Button>
       </form>
 
       <Card className="py-0">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Number</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Main guardian</TableHead>
-              <TableHead>Status</TableHead>
+              {columns.map((key, index) => (
+                <TableHead key={key} className={index === 0 ? "pl-4" : undefined}>
+                  {learners.columns[key]}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {learners.data.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">
                   {q ? `Nobody matches “${q}”.` : "No learners yet. Add one, or import a spreadsheet."}
                 </TableCell>
               </TableRow>
             )}
             {learners.data.map((learner) => (
               <TableRow key={learner.id}>
-                <TableCell className="pl-4 font-mono text-xs">{learner.number}</TableCell>
-                <TableCell>
-                  <Link href={`/learners/${learner.id}`} className="font-medium hover:underline">
-                    {learner.name.display}
-                  </Link>
-                  {learner.name.preferred && learner.name.preferred !== learner.name.legal && (
-                    <div className="text-xs text-muted-foreground">{learner.name.legal}</div>
-                  )}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{learner.guardians?.[0]?.name ?? "—"}</TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{learner.status.name ?? "—"}</Badge>
-                </TableCell>
+                {columns.map((key, index) => (
+                  <TableCell key={key} className={index === 0 ? "pl-4" : undefined}>
+                    {LEARNER_CELLS[key]?.(learner) ?? "—"}
+                  </TableCell>
+                ))}
               </TableRow>
             ))}
           </TableBody>
