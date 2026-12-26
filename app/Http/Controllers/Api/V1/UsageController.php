@@ -8,12 +8,14 @@ use App\Models\EnrollmentStatus;
 use App\Models\Invoice;
 use App\Models\Subscription;
 use App\Services\EntitlementService;
+use App\Services\InvoiceDocument;
 use App\Services\LicenceService;
 use App\Services\MeteringService;
 use App\Support\Billing\Entitlement;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * What a customer sees about their own usage and bill.
@@ -25,6 +27,7 @@ final class UsageController
         private readonly EntitlementService $entitlements,
         private readonly LicenceService $licences,
         private readonly TenantContext $tenancy,
+        private readonly InvoiceDocument $documents,
     ) {}
 
     /**
@@ -69,23 +72,33 @@ final class UsageController
 
         return response()->json([
             'data' => Invoice::query()
-                ->with('snapshot')
+                ->with(['snapshot', 'lines'])
                 ->latest('period_start')
                 ->get()
-                ->map(fn (Invoice $invoice) => [
-                    'number' => $invoice->number,
-                    'period' => [
-                        'start' => $invoice->period_start->toDateString(),
-                        'end' => $invoice->period_end->toDateString(),
-                    ],
-                    'quantity' => $invoice->quantity,
-                    // Traceable by design: the day the figure came from. The date, not a sentence
-                    // about it — a screen writes the sentence, in the reader's own date format.
-                    'basis_date' => $invoice->quantity_basis_date?->toDateString(),
-                    'total' => $invoice->total(),
-                    'status' => $invoice->status,
-                    'notes' => $invoice->notes,
+                ->map(fn (Invoice $invoice) => $invoice->figures() + [
+                    // Where the same figures can be had as a document to file (SL-410).
+                    'download' => route('api.usage.invoices.pdf', $invoice->number),
                 ]),
+        ]);
+    }
+
+    /**
+     * The same invoice, as a document.
+     *
+     * Addressed by invoice number rather than by id: it is what the customer quotes in an email
+     * and what their accounts department files it under, and it is unique per tenant anyway.
+     */
+    public function invoicePdf(Request $request, string $number): Response
+    {
+        abort_unless($request->user()->can('billing.manage'), 403);
+
+        // Scoped to the tenant by BelongsToTenant, so another academy's invoice number is a 404
+        // here rather than somebody else's figures.
+        $invoice = Invoice::query()->where('number', $number)->firstOrFail();
+
+        return response($this->documents->pdf($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$invoice->number.'.pdf"',
         ]);
     }
 
