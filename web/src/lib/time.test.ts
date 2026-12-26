@@ -5,6 +5,7 @@ import {
   formatLocalDate,
   formatLocalDateShort,
   formatLocalRange,
+  withReadableDates,
   formatTimeIn,
   viewerTimeDiffers,
 } from "@/lib/time";
@@ -62,5 +63,17 @@ describe("viewerTimeDiffers", () => {
 
   it("is true when the viewer's clock reads differently", () => {
     expect(viewerTimeDiffers(instant, "America/Toronto", "Asia/Kathmandu")).toBe(true);
+  });
+});
+
+describe("withReadableDates", () => {
+  it("rewrites every ISO date in a sentence and leaves the words alone", () => {
+    expect(withReadableDates("From 2027-02-01 it is read-only until 2027-03-03.")).toBe(
+      "From 1 Feb 2027 it is read-only until 3 Mar 2027.",
+    );
+  });
+
+  it("leaves a sentence with no date untouched", () => {
+    expect(withReadableDates("Nothing is deleted on this day.")).toBe("Nothing is deleted on this day.");
   });
 });

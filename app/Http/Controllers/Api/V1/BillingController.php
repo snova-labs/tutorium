@@ -11,6 +11,7 @@ use App\Models\Subscription;
 use App\Services\DunningService;
 use App\Services\SubscriptionService;
 use App\Services\TrialService;
+use App\Support\Billing\CancellationTerms;
 use App\Support\Payments\PaymentProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -357,22 +358,57 @@ final class BillingController
         return $requested;
     }
 
+    /**
+     * What cancelling would do, before anybody confirms it.
+     *
+     * Separate from the act itself so the dates can be read without committing to them, and
+     * built from the same object the confirmation returns, so the two cannot disagree (SL-409).
+     */
+    public function cancellation(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('billing.manage'), 403);
+
+        return response()->json(['data' => $this->terms()->toArray()]);
+    }
+
     public function cancel(Request $request): JsonResponse
     {
         abort_unless($request->user()->can('billing.manage'), 403);
 
         $validated = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
 
-        $subscription = $this->subscriptions->cancel($this->tenancy->require(), $validated['reason'] ?? null);
+        // Read before the write: these are the terms the customer was shown, and cancelling does
+        // not change any of them — the dates come from the period they already paid for.
+        $terms = $this->terms();
 
-        return response()->json([
-            'data' => [
-                'message' => sprintf(
-                    'Cancelled. Your account works normally until %s, and you can export everything '
-                    .'at any time before or after that.',
-                    $subscription->current_period_end->toDateString(),
-                ),
-            ],
-        ]);
+        $this->subscriptions->cancel($this->tenancy->require(), $validated['reason'] ?? null);
+
+        return response()->json(['data' => ['confirmed' => true] + $terms->toArray()]);
+    }
+
+    /**
+     * Undo a cancellation that has not taken effect yet.
+     *
+     * The terms promise the customer they can do this themselves, so it has to be something they
+     * can actually do — the service could already do it, but nothing reached it from outside.
+     */
+    public function resume(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('billing.manage'), 403);
+
+        $this->subscriptions->resume($this->tenancy->require());
+
+        return response()->json(['data' => [
+            'message' => 'Your academy carries on as before. Nothing is scheduled for deletion.',
+        ]]);
+    }
+
+    private function terms(): CancellationTerms
+    {
+        $subscription = Subscription::query()->latest('id')->first();
+
+        abort_if($subscription === null, 404, 'There is no subscription to cancel.');
+
+        return CancellationTerms::for($this->tenancy->require(), $subscription);
     }
 }

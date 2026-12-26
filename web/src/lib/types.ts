@@ -160,6 +160,20 @@ export interface Billing {
   available_plans: { code: string; name: string; unit_price: string; minimum: string; current: boolean }[];
 }
 
+/** What cancelling does to the academy's data, and on which dates. Read before confirming. */
+export interface CancellationTerms {
+  already_requested: boolean;
+  service_ends_on: string;
+  read_only_from: string;
+  deleted_on: string;
+  retention_days: number;
+  /** The period a bill is still coming for, or null when nothing further is owed. */
+  final_invoice_period: string | null;
+  what_happens: string[];
+  taking_your_data: string;
+  undo: string;
+}
+
 export interface UsageMeter {
   /** Active learners counted today. */
   today: number;
