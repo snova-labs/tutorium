@@ -101,7 +101,12 @@ final class SelfHostedBundleTest extends TestCase
             'Each failure path in upgrade.sh must call restore_tag.',
         );
 
-        $this->assertStringContainsString('write_var PREVIOUS_IMAGE_TAG "$current"', $upgrade);
+        // Guarded, not unconditional: re-running the release already installed would otherwise
+        // record that release as the one to go back to, and lose the tag that could have helped.
+        $this->assertMatchesRegularExpression(
+            '/if \[ "\$target" != "\$current" \]; then\n  write_var PREVIOUS_IMAGE_TAG "\$current"\nfi/',
+            $upgrade,
+        );
     }
 
     #[Test]

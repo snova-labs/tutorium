@@ -51,6 +51,18 @@ final class InstallState
      */
     public function record(string $version, ?string $previous, ?string $backup): void
     {
+        $existing = $this->read() ?? [];
+
+        // Re-running the release that is already recorded must not rewrite the way back. It
+        // happens on every upgrade: upgrade.sh runs the migrate service once on its own and then
+        // again as part of `docker compose up -d`, and the second pass arrives with nothing to go
+        // back to. Left alone it would set previous_version to the release being escaped and
+        // `backup` to a dump taken after the migrations, which is no use for a rollback at all.
+        if (($existing['version'] ?? null) === $version) {
+            $previous = is_string($existing['previous_version'] ?? null) ? $existing['previous_version'] : $previous;
+            $backup = is_string($existing['backup'] ?? null) ? $existing['backup'] : $backup;
+        }
+
         $path = $this->path();
         File::ensureDirectoryExists(dirname($path));
 

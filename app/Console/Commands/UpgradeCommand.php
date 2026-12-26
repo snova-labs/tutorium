@@ -10,6 +10,7 @@ use App\Support\Diagnostics\CheckResult;
 use App\Support\Diagnostics\PlatformVerifier;
 use App\Support\Install\InstallState;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Upgrading an install, in the order that makes the upgrade reversible.
@@ -31,6 +32,17 @@ final class UpgradeCommand extends Command
 
     protected $description = 'Back up, migrate and check, recording what to roll back to if it goes wrong';
 
+    /**
+     * Checks about the world around this release rather than about the release.
+     *
+     * A first install has no licence yet — docs/SELF-HOSTED.md has the operator copy one in once
+     * the stack is up — and an SMTP server can be unreachable for reasons no upgrade caused.
+     * Both are worth saying out loud, and neither is a reason to refuse to come up: on a compose
+     * stack every other service waits on this one, so a refusal here keeps the whole product
+     * down, and in the licence's case keeps it down in a way nothing can clear.
+     */
+    private const ADVISORY = ['Licence', 'Mail'];
+
     public function handle(BackupService $backups, PlatformVerifier $verifier, InstallState $state): int
     {
         $from = $state->previousVersion();
@@ -45,6 +57,10 @@ final class UpgradeCommand extends Command
             // Said out loud rather than passed silently: somebody reading this log after a bad
             // upgrade needs to know there is no dump from tonight.
             $this->warn('Skipping the backup, as asked. Nothing here will be able to put the database back.');
+        } elseif (! $this->schemaExists()) {
+            // A first install has nothing to back up, and trying would be worse than useless: the
+            // backup's own bookkeeping table does not exist yet, so it fails on its first query.
+            $this->line('  Nothing to back up yet: this is a first install.');
         } else {
             $run = $backups->run();
 
@@ -69,8 +85,19 @@ final class UpgradeCommand extends Command
         if (! $this->option('no-verify')) {
             $failed = array_filter($verifier->run(), fn (CheckResult $result): bool => $result->failed());
 
-            if ($failed !== []) {
-                foreach ($failed as $result) {
+            foreach ($failed as $result) {
+                if (in_array($result->name, self::ADVISORY, true)) {
+                    $this->warn(sprintf('%s: %s', $result->name, $result->detail));
+                }
+            }
+
+            $blocking = array_filter(
+                $failed,
+                fn (CheckResult $result): bool => ! in_array($result->name, self::ADVISORY, true),
+            );
+
+            if ($blocking !== []) {
+                foreach ($blocking as $result) {
                     $this->error(sprintf('%s: %s', $result->name, $result->detail));
                 }
 
@@ -88,6 +115,17 @@ final class UpgradeCommand extends Command
             : sprintf('Upgraded from %s to %s.', $from, $to));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Has anything been migrated here before?
+     *
+     * The migrations table is the one thing every install past its first minute has, so it is the
+     * honest test for "is there a database here worth dumping".
+     */
+    private function schemaExists(): bool
+    {
+        return Schema::hasTable('migrations');
     }
 
     /**

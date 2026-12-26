@@ -106,8 +106,9 @@ final class UpgradeCommandTest extends TestCase
         (new InstallState)->record('v1.3.0', null, null);
 
         // A check that fails the way a misconfigured release would: the migrations are fine, the
-        // install is not fit to serve.
-        config(['platform.mode' => 'self_hosted', 'licence.public_key' => '', 'licence.path' => '/nowhere/licence.json']);
+        // install is not fit to serve. Settings, not Licence — a missing licence is the operator's
+        // next job, not a broken release, and the command treats the two differently.
+        config(['app.key' => '']);
 
         $this->artisan('platform:upgrade')
             ->expectsOutputToContain('not fit to serve')
@@ -117,6 +118,39 @@ final class UpgradeCommandTest extends TestCase
 
         // Still recorded as the old release, because that is what a rollback will put back.
         $this->assertSame('v1.3.0', (new InstallState)->read()['version']);
+    }
+
+    #[Test]
+    public function a_missing_licence_is_said_out_loud_but_does_not_hold_the_stack_down(): void
+    {
+        // Exactly the state of a fresh self-hosted install: the stack is up before the operator
+        // has copied a licence in, because copying one in needs the stack to be up. If this check
+        // could refuse, the install could never reach the step that clears it.
+        config(['platform.mode' => 'self_hosted', 'licence.public_key' => '', 'licence.path' => '/nowhere/licence.json']);
+
+        $this->artisan('platform:upgrade')
+            ->expectsOutputToContain('No licence file')
+            ->expectsOutputToContain('Installed v1.4.0')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function running_the_same_release_again_keeps_the_tag_it_could_go_back_to(): void
+    {
+        // What `docker compose up -d` does seconds after an upgrade: the same release, a second
+        // time. The way back must still read v1.3.0 and still name the dump taken before the
+        // migrations, not the one this run just took.
+        (new InstallState)->record('v1.3.0', null, null);
+        $this->artisan('platform:upgrade')->assertSuccessful();
+
+        $this->travelTo('2026-10-21 03:00:00');
+        $this->artisan('platform:upgrade')->assertSuccessful();
+
+        $state = (new InstallState)->read();
+
+        $this->assertSame('v1.4.0', $state['version']);
+        $this->assertSame('v1.3.0', $state['previous_version']);
+        $this->assertSame('2026-10-21_020000', $state['backup']);
     }
 
     #[Test]

@@ -46,6 +46,11 @@ Re-running `./install.sh` is safe. It never overwrites an existing `.env` — th
 A self-hosted install is told what it may do by one signed file. Nothing is ever sent anywhere: the
 check is arithmetic on your own machine, against a public key that ships with the release.
 
+The stack starts without one. It has to: the file is copied in through a running container, so an
+install that refused to start until it had a licence could never reach the step below. Until it is
+there, the upgrade log and `platform:verify` both say so, and new enrollments are refused — the
+licence governs what the product allows, not whether it comes up.
+
 1. Put `LICENCE_PUBLIC_KEY` from the release notes into `.env`.
 2. Copy the licence file into the storage volume:
 

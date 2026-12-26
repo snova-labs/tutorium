@@ -72,8 +72,11 @@ else
 fi
 
 # Before the pull, not after: if the next line is the one that fails, .env already knows the way
-# back.
-write_var PREVIOUS_IMAGE_TAG "$current"
+# back. Only when the tag actually moves, though — re-running the release you are already on would
+# otherwise set the rollback target to that same release and lose the one worth going back to.
+if [ "$target" != "$current" ]; then
+  write_var PREVIOUS_IMAGE_TAG "$current"
+fi
 write_var IMAGE_TAG "$target"
 
 if ! docker compose pull --quiet; then
