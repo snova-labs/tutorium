@@ -86,7 +86,11 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'tenant.resolve', 'tenant'])->group(function (): void {
 
         Route::post('billing/plan', [BillingController::class, 'changePlan'])->name('api.billing.plan');
+        // Read the terms before deciding; both answers are built from the same object.
+        Route::get('billing/cancellation', [BillingController::class, 'cancellation'])
+            ->name('api.billing.cancellation');
         Route::post('billing/cancel', [BillingController::class, 'cancel'])->name('api.billing.cancel');
+        Route::post('billing/resume', [BillingController::class, 'resume'])->name('api.billing.resume');
 
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
         Route::get('me', [AuthController::class, 'me'])->name('api.me');
@@ -126,6 +130,8 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.sessions.reschedule');
 
         // People
+        // Before the resource, or {learner} swallows "export".
+        Route::get('learners/export', [LearnerController::class, 'export'])->name('api.learners.export');
         Route::apiResource('learners', LearnerController::class)->names('api.learners');
         Route::get('guardians', [GuardianController::class, 'index'])->name('api.guardians.index');
         Route::post('learners/{learner}/guardians', [GuardianController::class, 'attach'])

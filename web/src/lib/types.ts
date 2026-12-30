@@ -16,6 +16,8 @@ export interface Learner {
   name: { legal: string; preferred: string | null; display: string };
   date_of_birth: string | null;
   country: string | null;
+  /** Sent on every learner, not only the detail view: the list can be shown with this column. */
+  home_timezone: string | null;
   contact: { email: string | null; phone: string | null };
   status: { id: number; name?: string; reason: string | null; changed_on: string | null };
   guardians?: { id: number; name: string; email: string | null; phone: string | null }[];
@@ -158,6 +160,20 @@ export interface Billing {
   trial: { ends_on: string | null; ended: boolean } | null;
   collection: Record<string, unknown> | null;
   available_plans: { code: string; name: string; unit_price: string; minimum: string; current: boolean }[];
+}
+
+/** What cancelling does to the academy's data, and on which dates. Read before confirming. */
+export interface CancellationTerms {
+  already_requested: boolean;
+  service_ends_on: string;
+  read_only_from: string;
+  deleted_on: string;
+  retention_days: number;
+  /** The period a bill is still coming for, or null when nothing further is owed. */
+  final_invoice_period: string | null;
+  what_happens: string[];
+  taking_your_data: string;
+  undo: string;
 }
 
 export interface UsageMeter {
@@ -460,7 +476,6 @@ export interface Guardian {
 }
 
 export interface LearnerDetail extends Omit<Learner, "guardians"> {
-  home_timezone: string | null;
   guardians: Guardian[];
   enrollments: (Enrollment & {
     enrolled_on: string;

@@ -95,6 +95,20 @@ export default async function BillingPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Closing your academy</CardTitle>
+          <CardDescription>
+            What cancelling does to your data, and on which dates. Reading it changes nothing.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/billing/cancel">Cancel your subscription</Link>
+          </Button>
+        </CardContent>
+      </Card>
     </>
   );
 }
