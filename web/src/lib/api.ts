@@ -25,6 +25,12 @@ export interface Paginated<T> {
   meta?: { current_page: number; last_page: number; per_page: number; total: number };
 }
 
+/** A list that also publishes the columns it can be shown with (key => heading). */
+export interface PaginatedWithColumns<T> extends Paginated<T> {
+  columns: Record<string, string>;
+  default_columns: string[];
+}
+
 /**
  * Call the Laravel API from the server, as the signed-in person.
  *

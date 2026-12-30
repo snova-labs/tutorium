@@ -14,11 +14,16 @@ use App\Services\GuardianService;
 use App\Services\LearnerService;
 use App\Support\People\DuplicateCandidate;
 use App\Support\People\DuplicateDetector;
+use App\Support\People\LearnerColumns;
+use App\Support\People\LearnerIndexQuery;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class LearnerController
 {
@@ -27,28 +32,81 @@ final class LearnerController
         private readonly GuardianService $guardians,
         private readonly EnrollmentService $enrollments,
         private readonly DuplicateDetector $duplicates,
+        private readonly LearnerIndexQuery $listing,
+        private readonly TenantContext $tenancy,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
         abort_unless($request->user()->can('viewAny', Learner::class), 403);
 
-        $query = Learner::query()->with(['status', 'guardians'])->orderBy('legal_name');
+        $learners = $this->listing->build($request, $request->user())->paginate(25);
 
-        if ($request->filled('q')) {
-            $query->search($request->string('q')->toString());
-        }
+        // The catalogue travels with the list so the interface builds its table and its column
+        // chooser from the same columns the exporter writes, rather than a copy of them.
+        return LearnerResource::collection($learners)->additional([
+            'columns' => LearnerColumns::all(),
+            'default_columns' => LearnerColumns::DEFAULT,
+        ]);
+    }
 
-        if ($request->filled('status_id')) {
-            $query->where('status_id', $request->integer('status_id'));
-        }
+    /**
+     * The list as a file: the same rows, the same order, the columns the person chose.
+     *
+     * Everything the screen filtered by is honoured because the query is the same one, and the
+     * teacher scoping inside it is honoured for the same reason. Streamed rather than built in
+     * memory, and walked in chunks, so a roll of any size leaves at most a few hundred learners
+     * loaded at once.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        // Two permissions, because they are two different things. A teacher may look up any
+        // learner they teach; carrying the roll out of the building as a file is what
+        // data.export governs, and the role catalogue already withholds it from them.
+        abort_unless(
+            $request->user()->can('viewAny', Learner::class) && $request->user()->can('data.export'),
+            403,
+        );
 
-        // A teacher sees the learners in the batches they teach, and no others.
-        if (! $request->user()->can('learners.update') && ! $request->user()->scope_all_branches) {
-            $query->whereHas('enrollments.batch.teachers', fn ($q) => $q->whereKey($request->user()->getKey()));
-        }
+        $validated = $request->validate([
+            'columns' => ['nullable', 'array'],
+            'columns.*' => ['string', Rule::in(LearnerColumns::keys())],
+        ]);
 
-        return LearnerResource::collection($query->paginate(25));
+        /** @var list<string>|null $chosen */
+        $chosen = $validated['columns'] ?? null;
+        $columns = LearnerColumns::resolve($chosen);
+        $catalogue = LearnerColumns::all();
+        $query = $this->listing->build($request, $request->user());
+
+        // The callback below runs after the request has been handed back, by which point the
+        // middleware that put this academy in scope has long since run its course. Carrying the
+        // tenant in and entering it again is what keeps the file from coming back empty — and,
+        // worse, is what would stop a future change from reading across academies here.
+        $tenant = $this->tenancy->require();
+        $filename = 'learners-'.now()->toDateString().'.csv';
+
+        return response()->streamDownload(function () use ($tenant, $query, $columns, $catalogue): void {
+            $handle = fopen('php://output', 'wb');
+
+            // A spreadsheet opening a UTF-8 file without this reads the first name with an
+            // accent in it as mojibake, and the academy concludes the export is broken.
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, array_map(fn (string $key) => $catalogue[$key], $columns));
+
+            $this->tenancy->runAs($tenant, function () use ($query, $handle, $columns): void {
+                $query->chunkById(500, function ($learners) use ($handle, $columns): void {
+                    foreach ($learners as $learner) {
+                        fputcsv($handle, array_map(
+                            fn (string $key) => LearnerColumns::value($learner, $key),
+                            $columns,
+                        ));
+                    }
+                });
+            });
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**

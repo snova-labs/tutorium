@@ -126,6 +126,8 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.sessions.reschedule');
 
         // People
+        // Before the resource, or {learner} swallows "export".
+        Route::get('learners/export', [LearnerController::class, 'export'])->name('api.learners.export');
         Route::apiResource('learners', LearnerController::class)->names('api.learners');
         Route::get('guardians', [GuardianController::class, 'index'])->name('api.guardians.index');
         Route::post('learners/{learner}/guardians', [GuardianController::class, 'attach'])

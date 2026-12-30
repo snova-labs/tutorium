@@ -32,6 +32,7 @@ invalidates no reference.
 - `SELF-HOSTED.md` — a school running its own copy: one command to install, one to upgrade, and how to roll back when an upgrade goes wrong
 - `SELF-HOSTED-LICENCE.md` — self-hosted installs: the signed licence file, verifying it offline, what a full cap or an expired licence does and does not stop
 - `LEARNER-IMPORT.md` — importing learners and guardians from a spreadsheet: template, preview, commit
+- `LEARNER-EXPORT.md` — exporting the learner list: one query and one column catalogue behind both the screen and the file, and who may download one
 
 ## Regenerating
 
