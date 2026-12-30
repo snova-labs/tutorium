@@ -27,12 +27,22 @@ final class ReportDataBuilder
         private readonly GradeBookCalculator $grades,
     ) {}
 
-    public function build(Enrollment $enrollment, PeriodBoundary $period): ReportSnapshot
+    /** Both aggregates, read once. Hand the result to build() and readiness() rather than let each ask again. */
+    public function figures(Enrollment $enrollment, PeriodBoundary $period): PeriodFigures
+    {
+        return new PeriodFigures(
+            attendance: $this->attendance->forPeriod($enrollment, $period),
+            average: $this->grades->forPeriod($enrollment, $period),
+        );
+    }
+
+    public function build(Enrollment $enrollment, PeriodBoundary $period, ?PeriodFigures $figures = null): ReportSnapshot
     {
         $enrollment->loadMissing(['learner', 'batch.course.brand']);
 
-        $attendance = $this->attendance->forPeriod($enrollment, $period);
-        $average = $this->grades->forPeriod($enrollment, $period);
+        $figures ??= $this->figures($enrollment, $period);
+        $attendance = $figures->attendance;
+        $average = $figures->average;
         $assessments = $this->assessmentLines($enrollment, $period);
 
         return new ReportSnapshot(
@@ -54,12 +64,13 @@ final class ReportDataBuilder
     }
 
     /** Whether the period has gaps a reader would be misled by. */
-    public function readiness(Enrollment $enrollment, PeriodBoundary $period): ReportReadiness
+    public function readiness(Enrollment $enrollment, PeriodBoundary $period, ?PeriodFigures $figures = null): ReportReadiness
     {
         $gaps = [];
 
-        $attendance = $this->attendance->forPeriod($enrollment, $period);
-        $average = $this->grades->forPeriod($enrollment, $period);
+        $figures ??= $this->figures($enrollment, $period);
+        $attendance = $figures->attendance;
+        $average = $figures->average;
 
         if (! $attendance->isComplete()) {
             $gaps[] = sprintf(

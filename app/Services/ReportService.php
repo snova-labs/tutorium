@@ -45,7 +45,10 @@ final class ReportService
     {
         $enrollment->loadMissing(['learner', 'batch.course.brand']);
 
-        $readiness = $this->builder->readiness($enrollment, $period);
+        // Read once, used twice: by the readiness check below and by the snapshot further down.
+        // Asking the calculators again would re-read every attendance mark and grade in the period.
+        $figures = $this->builder->figures($enrollment, $period);
+        $readiness = $this->builder->readiness($enrollment, $period, $figures);
         $requireComplete = $options['require_complete'] ?? config('reporting.require_complete_period');
 
         if ($requireComplete && ! $readiness->isReady) {
@@ -59,7 +62,7 @@ final class ReportService
         }
 
         $template = $this->templateFor($enrollment);
-        $snapshot = $this->builder->build($enrollment, $period);
+        $snapshot = $this->builder->build($enrollment, $period, $figures);
         $periodRow = $this->periods->ensure($enrollment->batch, $period);
 
         return DB::transaction(function () use ($enrollment, $periodRow, $template, $snapshot, $options): Report {
