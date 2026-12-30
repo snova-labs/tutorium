@@ -10,6 +10,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Demo\DemoProfiles;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -26,8 +27,14 @@ use Spatie\Permission\PermissionRegistrar;
  */
 final class TenantLifecycleService
 {
-    /** How long a cancelled account is kept before it is purged for good. */
-    private const RETENTION_DAYS = 30;
+    /**
+     * How long a cancelled account is kept before it is purged for good.
+     *
+     * Public because the customer is told this number before they confirm: CancellationTerms
+     * quotes the date it produces, and purge() below refuses until that date has passed. One
+     * constant, so what we promise and what we enforce cannot drift apart (SL-409).
+     */
+    public const RETENTION_DAYS = 30;
 
     public function __construct(private readonly TenantContext $tenancy) {}
 
@@ -53,6 +60,51 @@ final class TenantLifecycleService
         return $this->transition($tenant, $operator, Tenant::STATUS_CANCELLED, $reason, [
             'purge_after' => now()->addDays(self::RETENTION_DAYS),
         ]);
+    }
+
+    /**
+     * An academy's own cancellation reaching the end of the period it paid for.
+     *
+     * No operator stands behind this one — the customer asked for it weeks ago and the date
+     * arrived — so it is recorded as the system's doing, and it starts the retention clock that
+     * purge() enforces. Until this runs a cancellation is only an intention: the account keeps
+     * working and nothing is ever scheduled for deletion.
+     */
+    public function endPaidPeriod(Tenant $tenant, CarbonInterface $paidUntil): Tenant
+    {
+        $from = $tenant->status;
+
+        // Anchored to the end of the paid period, never to the moment this runs. The customer
+        // was given a deletion date before they confirmed; counting from "now" would quietly
+        // move it whenever the nightly sweep ran late, and the date they were told is the one
+        // that has to hold.
+        $purgeAfter = $paidUntil->copy()->startOfDay()->addDays(self::RETENTION_DAYS);
+
+        return DB::transaction(function () use ($tenant, $from, $purgeAfter): Tenant {
+            $this->tenancy->withoutScoping(fn () => $tenant->fill([
+                'status' => Tenant::STATUS_CANCELLED,
+                'purge_after' => $purgeAfter,
+            ])->save());
+
+            $this->tenancy->withoutScoping(fn () => AuditLog::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'actor_type' => AuditLog::ACTOR_SYSTEM,
+                'actor_name' => 'Billing',
+                'module' => 'Account',
+                'action' => 'status_changed',
+                'target_label' => $tenant->name,
+                'before' => ['status' => $from],
+                'after' => [
+                    'status' => Tenant::STATUS_CANCELLED,
+                    'reason' => 'The cancelled subscription reached the end of its paid period. '
+                        .'Everything is kept and remains exportable until '
+                        .$purgeAfter->toDateString().'.',
+                ],
+                'occurred_at' => now(),
+            ]));
+
+            return $tenant->refresh();
+        });
     }
 
     /**
