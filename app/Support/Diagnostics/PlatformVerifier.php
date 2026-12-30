@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Diagnostics;
 
+use App\Services\AuditArchiver;
 use App\Services\LicenceService;
 use App\Support\Pdf\PdfOptions;
 use App\Support\Pdf\PdfRenderer;
@@ -47,6 +48,7 @@ final class PlatformVerifier
             'Failed jobs' => fn (): CheckResult => $this->failedJobs(),
             'Mail' => fn (): CheckResult => $this->mailTransport(),
             'Report PDFs' => fn (): CheckResult => $this->pdfRenderer(),
+            'Activity log' => fn (): CheckResult => $this->activityLog(),
         ];
 
         if ($this->licences->selfHosted()) {
@@ -71,6 +73,34 @@ final class PlatformVerifier
         }
 
         return $results;
+    }
+
+    /**
+     * Whether the activity log is inside its retention window (SL-905).
+     *
+     * A warning rather than a failure: entries past the window are a scheduler that has not run,
+     * not an installation that cannot serve. It is worth saying out loud on every deploy, because
+     * the symptom of a silently dead archiver is a table that only ever grows.
+     */
+    private function activityLog(): CheckResult
+    {
+        $archiver = app(AuditArchiver::class);
+        $cutoff = $archiver->cutoff();
+        $overdue = $archiver->monthsBefore($cutoff);
+        $months = (int) config('audit.retention_months', 24);
+
+        if ($overdue === []) {
+            return CheckResult::ok('Activity log', sprintf('within %d months', $months));
+        }
+
+        $named = implode(', ', array_slice($overdue, 0, 3)).(count($overdue) > 3 ? ', …' : '');
+
+        return CheckResult::warn('Activity log', sprintf(
+            '%s still live past the %d-month window (%s); run platform:audit-archive',
+            count($overdue) === 1 ? '1 month' : count($overdue).' months',
+            $months,
+            $named,
+        ));
     }
 
     private function settings(): CheckResult

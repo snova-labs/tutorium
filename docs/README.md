@@ -34,6 +34,7 @@ invalidates no reference.
 - `SELF-HOSTED-LICENCE.md` — self-hosted installs: the signed licence file, verifying it offline, what a full cap or an expired licence does and does not stop
 - `LEARNER-IMPORT.md` — importing learners and guardians from a spreadsheet: template, preview, commit
 - `LEARNER-EXPORT.md` — exporting the learner list: one query and one column catalogue behind both the screen and the file, and who may download one
+- `ACTIVITY-LOG.md` — the append-only activity log: twenty-four months live, then archived to a file that is checked before it is read, and how to read one back
 
 ## Regenerating
 
