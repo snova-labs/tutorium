@@ -7,6 +7,27 @@ import { ApiError } from "@/lib/api-error";
 import { apiBaseUrl } from "@/lib/config";
 import { getToken } from "@/lib/session";
 
+/**
+ * Who a call is made as.
+ *
+ * The staff API and the guardian portal are two doors with two tokens, so the realm carries the
+ * base URL, where the token is kept, and where to send someone whose token has gone. Everything
+ * else about a call is the same, and is the same code below.
+ */
+export interface ApiRealm {
+  baseUrl: () => string;
+  token: () => Promise<string | null>;
+  signIn: string;
+  signOut: string;
+}
+
+const staff: ApiRealm = {
+  baseUrl: apiBaseUrl,
+  token: getToken,
+  signIn: "/sign-in",
+  signOut: "/sign-out",
+};
+
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 export interface ApiOptions {
@@ -39,7 +60,12 @@ export interface PaginatedWithColumns<T> extends Paginated<T> {
  * ApiError carrying Laravel's message and per-field errors.
  */
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  const response = await rawApi(path, options);
+  return realmApi(staff, path, options);
+}
+
+/** The same call in a named realm: the portal passes its own. */
+export async function realmApi<T>(realm: ApiRealm, path: string, options: ApiOptions = {}): Promise<T> {
+  const response = await realmRawApi(realm, path, options);
 
   if (response.status === 204) {
     return undefined as T;
@@ -50,7 +76,15 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
 
 /** The same call, returning the response itself: for file downloads. */
 export async function rawApi(path: string, options: ApiOptions = {}): Promise<Response> {
-  const url = new URL(apiBaseUrl() + "/" + path.replace(/^\/+/, ""));
+  return realmRawApi(staff, path, options);
+}
+
+export async function realmRawApi(
+  realm: ApiRealm,
+  path: string,
+  options: ApiOptions = {},
+): Promise<Response> {
+  const url = new URL(realm.baseUrl() + "/" + path.replace(/^\/+/, ""));
 
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined && value !== null && value !== "") {
@@ -61,10 +95,10 @@ export async function rawApi(path: string, options: ApiOptions = {}): Promise<Re
   const requestHeaders: Record<string, string> = { Accept: "application/json" };
 
   if (!options.anonymous) {
-    const token = await getToken();
+    const token = await realm.token();
 
     if (token === null) {
-      redirect("/sign-in");
+      redirect(realm.signIn);
     }
 
     requestHeaders.Authorization = `Bearer ${token}`;
@@ -95,7 +129,7 @@ export async function rawApi(path: string, options: ApiOptions = {}): Promise<Re
   });
 
   if (response.status === 401 && !options.anonymous) {
-    redirect("/sign-out");
+    redirect(realm.signOut);
   }
 
   if (!response.ok) {

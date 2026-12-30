@@ -24,7 +24,9 @@ final class ReportController
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json(['data' => PortalScope::for($request)->sentReports()->get()
+        return response()->json(['data' => PortalScope::for($request)->sentReports()
+            ->with(['deliveries' => fn ($query) => $query->where('status', 'sent')])
+            ->get()
             ->map(fn (Report $report) => [
                 'id' => (int) $report->getKey(),
                 'number' => $report->number,
@@ -32,6 +34,14 @@ final class ReportController
                 'batch' => $report->enrollment?->batch?->name,
                 'period' => $report->stats_snapshot['period']['label'] ?? null,
                 'generated_at' => $report->generated_at->toIso8601String(),
+                // When it reached them, not when it was made. A report can sit written for a
+                // week before an academy sends it, and the portal's whole claim is that what is
+                // here was sent.
+                'sent_at' => $report->deliveries
+                    ->pluck('sent_at')
+                    ->filter()
+                    ->sort()
+                    ->last()?->toIso8601String(),
             ])
             ->all()]);
     }

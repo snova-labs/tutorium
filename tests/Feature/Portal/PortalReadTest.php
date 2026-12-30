@@ -16,6 +16,7 @@ use App\Support\Grading\GradeBookCalculator;
 use App\Support\Settings\SettingsResolver;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Time\PeriodService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Reporting\Concerns\BuildsReportingScenario;
@@ -77,6 +78,21 @@ final class PortalReadTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.number', $report->number);
+    }
+
+    #[Test]
+    public function the_date_shown_is_when_it_was_sent_not_when_it_was_written(): void
+    {
+        $report = $this->aReport();
+
+        // Written at the end of the period, sent when the academy got round to it. A portal that
+        // labels the writing date "sent" tells a parent they were sent something in November
+        // that only reached them in December.
+        $this->markSent($report, CarbonImmutable::parse('2026-09-14 10:00:00'));
+
+        $this->asGuardian()->getJson('/portal/v1/reports')
+            ->assertOk()
+            ->assertJsonPath('data.0.sent_at', '2026-09-14T10:00:00+00:00');
     }
 
     #[Test]
@@ -229,11 +245,11 @@ final class PortalReadTest extends TestCase
         });
     }
 
-    private function markSent(Report $report): Report
+    private function markSent(Report $report, ?CarbonImmutable $at = null): Report
     {
-        app(TenantContext::class)->runAs($this->tenant, function () use ($report): void {
+        app(TenantContext::class)->runAs($this->tenant, function () use ($report, $at): void {
             $delivery = app(ReportDeliveryService::class)->queue($report)->first();
-            $delivery?->forceFill(['status' => 'sent', 'sent_at' => now()])->save();
+            $delivery?->forceFill(['status' => 'sent', 'sent_at' => $at ?? now()])->save();
         });
 
         return $report;
