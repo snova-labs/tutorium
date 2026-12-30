@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Operator\AuthController as OperatorAuthController;
+use App\Http\Controllers\Portal\AuthController as PortalAuthController;
 use App\Http\Controllers\Webhook\PaymentWebhookController;
 use App\Http\Middleware\EnsureOperator;
+use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\PreserveFloatTypes;
 use App\Http\Middleware\RestrictImpersonatedAccess;
 use App\Support\Http\TrustedProxies;
@@ -43,6 +45,24 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['api', 'auth:operator', 'operator'])
                 ->prefix('operator/v1')
                 ->group(base_path('routes/operator.php'));
+
+            // Portal sign-in, like the operators', comes before the guard: there is no token yet.
+            // Throttled hard: the address is all a stranger needs to start asking for codes.
+            Route::middleware('api')->prefix('portal/v1/auth')->group(function (): void {
+                Route::post('code', [PortalAuthController::class, 'requestCode'])
+                    ->middleware('throttle:10,1')->name('portal.auth.code');
+                Route::post('token', [PortalAuthController::class, 'token'])
+                    ->middleware('throttle:10,1')->name('portal.auth.token');
+            });
+
+            Route::middleware(['api', 'auth:portal', 'tenant.resolve', 'portal'])
+                ->prefix('portal/v1')
+                ->group(function (): void {
+                    Route::post('auth/logout', [PortalAuthController::class, 'logout'])
+                        ->name('portal.auth.logout');
+
+                    Route::group([], base_path('routes/portal.php'));
+                });
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -60,6 +80,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.resolve' => ResolveTenant::class,
             'tenant' => RequiresTenant::class,
             'operator' => EnsureOperator::class,
+            'portal' => EnsurePortalAccess::class,
         ]);
         $middleware->api(append: [RestrictImpersonatedAccess::class, PreserveFloatTypes::class]);
 

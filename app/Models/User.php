@@ -30,6 +30,16 @@ final class User extends Authenticatable implements FilamentUser
     /** @use HasFactory<UserFactory> */
     use Auditable, BelongsToTenant, HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
+    /**
+     * Roles and permissions in this application belong to the web guard, and only to it.
+     *
+     * Seeded as 'web', and an API token stands in for a browser session rather than opening a
+     * second namespace of the same names. Said here because the staff guard now names its
+     * provider: without this, a model reachable through two guards lets the permission package
+     * pick, and 'Teacher' exists under one name only.
+     */
+    protected string $guard_name = 'web';
+
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'timezone', 'locale',
         'is_active', 'scope_all_branches', 'last_login_at',
