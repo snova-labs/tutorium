@@ -186,6 +186,32 @@ final class SecondCalendarTest extends TestCase
         $this->assertSame('22 Rajab 1448 (Hijri)', $boundary->secondCalendarSpan());
     }
 
+    /** @return array<string, array{string, SecondCalendar}> */
+    public static function presetsThatPromiseACalendar(): array
+    {
+        return [
+            'south Asia, whose summary offers Bikram Sambat' => ['kids-tutoring-south-asia', SecondCalendar::BikramSambat],
+            'the Gulf, whose summary offers Hijri' => ['language-school-gulf', SecondCalendar::Hijri],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('presetsThatPromiseACalendar')]
+    public function a_preset_that_promises_a_second_calendar_delivers_one(string $preset, SecondCalendar $expected): void
+    {
+        // The presets wrote locale.secondary_calendar while the catalogue and every reader use
+        // locale.calendar, so the two installations most likely to want a second calendar — the
+        // ones whose own summaries offer it — were provisioned without one.
+        $tenant = $this->academyFromPreset($preset);
+
+        $chosen = app(TenantContext::class)->runAs(
+            $tenant,
+            fn (): SecondCalendar => app(SecondCalendarFormatter::class)->chosen(),
+        );
+
+        $this->assertSame($expected, $chosen);
+    }
+
     private function choose(string $calendar): null
     {
         app(SettingsResolver::class)->set('locale.calendar', $calendar, 'tenant', null, 'test');
@@ -195,14 +221,22 @@ final class SecondCalendarTest extends TestCase
 
     private function anotherAcademy(): Tenant
     {
+        return $this->academyFromPreset('kids-tutoring-south-asia', 'Second Academy', 'owner-two@example.test');
+    }
+
+    private function academyFromPreset(
+        string $preset,
+        string $name = 'Preset Academy',
+        string $email = 'preset-owner@example.test',
+    ): Tenant {
         /** @var array{tenant: Tenant} $result */
         $result = app(TenantProvisioner::class)->provision([
-            'name' => 'Second Academy',
-            'owner_name' => 'Owner Two',
-            'owner_email' => 'owner-two@example.test',
-            'password' => 'second-academy-password',
+            'name' => $name,
+            'owner_name' => 'Preset Owner',
+            'owner_email' => $email,
+            'password' => 'preset-academy-password',
             'timezone' => 'Asia/Kathmandu',
-            'preset_code' => 'kids-tutoring-south-asia',
+            'preset_code' => $preset,
         ]);
 
         return $result['tenant'];
