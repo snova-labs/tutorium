@@ -10,10 +10,16 @@ import { api, type Paginated } from "@/lib/api";
 import { getMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Brand } from "@/lib/types";
+import { getLocalisation } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Add a location" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.addLocation };
+}
 
 export default async function NewLocationPage() {
+  const { t } = await getLocalisation();
   const me = await getMe();
 
   if (!can(me, "organisation.manage")) {
@@ -30,11 +36,11 @@ export default async function NewLocationPage() {
   return (
     <>
       <PageHeader
-        title="Add a location"
-        description="Somewhere you teach. Its timezone and week structure decide how classes there are scheduled."
+        title={t.newLocation.title}
+        description={t.newLocation.blurb}
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link href="/organisation">Your academy</Link>
+            <Link href="/organisation">{t.organisation.title}</Link>
           </Button>
         }
       />

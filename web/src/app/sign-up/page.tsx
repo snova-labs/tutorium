@@ -6,10 +6,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import type { SignupOptions } from "@/lib/signup";
+import { defaultLocalisation } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Create an account" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = defaultLocalisation;
+
+  return { title: t.titles.createAccount };
+}
 
 export default async function SignUpPage() {
+  const { t } = defaultLocalisation;
   const options = (await api<{ data: SignupOptions }>("signup/options", { anonymous: true })).data;
 
   return (
@@ -32,7 +38,7 @@ export default async function SignUpPage() {
               <SignUpForm options={options} />
             ) : (
               <Alert variant="warn">
-                <AlertDescription>New accounts are paused for the moment. Please try again later.</AlertDescription>
+                <AlertDescription>{t.signIn.signupsPaused}</AlertDescription>
               </Alert>
             )}
           </CardContent>

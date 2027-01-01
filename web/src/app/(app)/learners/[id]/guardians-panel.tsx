@@ -11,16 +11,20 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Guardian } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 export function GuardiansPanel({
   learnerId,
   guardians,
   canManage,
+  guardianNoun,
 }: {
   learnerId: number;
   guardians: Guardian[];
   canManage: boolean;
+  guardianNoun: string;
 }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [adding, setAdding] = useState(false);
 
@@ -32,7 +36,7 @@ export function GuardiansPanel({
 
   return (
     <div className="space-y-4">
-      {guardians.length === 0 && <p className="text-sm text-muted-foreground">No guardians yet.</p>}
+      {guardians.length === 0 && <p className="text-sm text-muted-foreground">{t.guardians.none(guardianNoun)}</p>}
 
       <ul className="divide-y">
         {guardians.map((guardian) => (
@@ -40,7 +44,7 @@ export function GuardiansPanel({
             <div>
               <div className="flex items-center gap-2 font-medium">
                 {guardian.name}
-                {guardian.link?.is_primary && <Badge variant="secondary">Primary</Badge>}
+                {guardian.link?.is_primary && <Badge variant="secondary">{t.guardians.primary}</Badge>}
               </div>
               <div className="text-sm text-muted-foreground">
                 {[guardian.relation, guardian.contact.email, guardian.contact.phone].filter(Boolean).join(" · ") || "No contact details"}
@@ -74,6 +78,7 @@ export function GuardiansPanel({
 }
 
 function AddGuardianForm({ learnerId, first, onDone }: { learnerId: number; first: boolean; onDone: () => void }) {
+  const t = useT();
   const [state, action, pending] = useActionState(async (previous: FormResult, formData: FormData) => {
     const result = await addGuardian(learnerId, previous, formData);
 
@@ -89,17 +94,17 @@ function AddGuardianForm({ learnerId, first, onDone }: { learnerId: number; firs
     <form action={action} className="space-y-3 rounded-md border p-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="g-name">Name</Label>
+          <Label htmlFor="g-name">{t.guardians.name}</Label>
           <Input id="g-name" name="name" required aria-invalid={state.errors?.name ? true : undefined} />
           {state.errors?.name && <p className="text-xs text-bad">{state.errors.name}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="g-email">Email</Label>
+          <Label htmlFor="g-email">{t.forms.email}</Label>
           <Input id="g-email" name="email" type="email" aria-invalid={state.errors?.email ? true : undefined} />
           {state.errors?.email && <p className="text-xs text-bad">{state.errors.email}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="g-phone">Phone</Label>
+          <Label htmlFor="g-phone">{t.guardians.phone}</Label>
           <Input id="g-phone" name="phone" type="tel" />
         </div>
       </div>

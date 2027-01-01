@@ -16,11 +16,16 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type Paginated } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { BatchDetail, ClassSession, SessionTypeOption, StaffMember } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Batch" };
+export async function generateMetadata(): Promise<Metadata> {
+  const terms = await getTerms();
+
+  return { title: terms.batch.singular };
+}
 
 export default async function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   const { id } = await params;
@@ -47,7 +52,7 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ba
     throw error;
   }
 
-  const [me, terms] = await Promise.all([getMe(), getTerms()]);
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
   const manages = can(me, "batches.manage");
   const schedules = can(me, "sessions.manage");
   const [sessionTypes, staff] = manages
@@ -73,17 +78,17 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ba
             />
             {can(me, "grades.view") && (
               <Button asChild variant="outline" size="sm">
-                <Link href={`/batches/${batch.id}/gradebook`}>Grade book</Link>
+                <Link href={`/batches/${batch.id}/gradebook`}>{t.batchDetail.gradeBook}</Link>
               </Button>
             )}
             {can(me, "notes.write") && (
               <Button asChild variant="outline" size="sm">
-                <Link href={`/batches/${batch.id}/notes`}>Notes</Link>
+                <Link href={`/batches/${batch.id}/notes`}>{t.batchDetail.notes}</Link>
               </Button>
             )}
             {can(me, "reports.generate") && (
               <Button asChild variant="outline" size="sm">
-                <Link href={`/batches/${batch.id}/reports`}>Reports</Link>
+                <Link href={`/batches/${batch.id}/reports`}>{t.reports.title}</Link>
               </Button>
             )}
           </>
@@ -92,13 +97,20 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ba
 
       {justCreated && (
         <Alert className="mb-6">
-          <AlertDescription>Created. Now give it a timetable and teachers, then generate its sessions.</AlertDescription>
+          <AlertDescription>{t.batchDetail.created(terms.session.plural.toLowerCase())}</AlertDescription>
         </Alert>
       )}
 
       {manages && (
         <SetupSection initiallyOpen={needsSetup || justCreated}>
-          <BatchSetup batch={batch} sessionTypes={sessionTypes} staff={staff} canSchedule={schedules} today={new Date().toISOString().slice(0, 10)} />
+          <BatchSetup
+            batch={batch}
+            sessionTypes={sessionTypes}
+            staff={staff}
+            canSchedule={schedules}
+            today={new Date().toISOString().slice(0, 10)}
+            sessionNoun={terms.session.plural}
+          />
         </SetupSection>
       )}
 
@@ -111,10 +123,10 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ba
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">When</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="pr-4 text-right">Register</TableHead>
+              <TableHead className="ps-4">{t.batchDetail.columnWhen}</TableHead>
+              <TableHead>{t.batchDetail.columnType}</TableHead>
+              <TableHead>{t.common.status}</TableHead>
+              <TableHead className="pe-4 text-end">{t.batchDetail.columnRegister}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -127,7 +139,7 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ba
             )}
             {sessions.data.map((session) => (
               <TableRow key={session.id}>
-                <TableCell className="pl-4">
+                <TableCell className="ps-4">
                   <SessionTime session={session} batchZone={batch.timezone} viewerZone={me.timezone} />
                 </TableCell>
                 <TableCell className="text-muted-foreground">{session.session_type.name ?? "—"}</TableCell>
@@ -139,7 +151,7 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ba
                     <div className="mt-1 text-xs text-muted-foreground">{session.cancel_reason}</div>
                   )}
                 </TableCell>
-                <TableCell className="pr-4 text-right">
+                <TableCell className="pe-4 text-end">
                   <div className="flex flex-wrap items-center justify-end gap-1">
                     {session.status !== "cancelled" && can(me, "attendance.view") && (
                       <Button asChild variant="outline" size="sm">

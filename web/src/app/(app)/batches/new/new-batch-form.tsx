@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useT } from "@/lib/i18n/provider";
 import { suggestCode } from "@/lib/setup";
 
 type Option = { id: number; label: string };
 
 /** Submitted by hand rather than as a form action, so the selects keep their choice after an error. */
 export function NewBatchForm({ courses, branches, today, courseNoun }: { courses: Option[]; branches: Option[]; today: string; courseNoun: string }) {
+  const t = useT();
   const [values, setValues] = useState({
     course_id: String(courses[0]?.id ?? ""),
     branch_id: String(branches[0]?.id ?? ""),
@@ -49,7 +51,7 @@ export function NewBatchForm({ courses, branches, today, courseNoun }: { courses
           ))}
         </NativeSelect>
       </Field>
-      <Field label="Location" id="branch_id" error={error("branch_id")} hint="Its timezone becomes the class's clock.">
+      <Field label={t.common.location} id="branch_id" error={error("branch_id")} hint={t.batchForm.locationHint}>
         <NativeSelect id="branch_id" value={values.branch_id} onChange={set("branch_id")}>
           {branches.map((b) => (
             <option key={b.id} value={b.id}>
@@ -58,7 +60,7 @@ export function NewBatchForm({ courses, branches, today, courseNoun }: { courses
           ))}
         </NativeSelect>
       </Field>
-      <Field label="Name" id="name" error={error("name")}>
+      <Field label={t.course.name} id="name" error={error("name")}>
         <Input
           id="name"
           required
@@ -69,7 +71,7 @@ export function NewBatchForm({ courses, branches, today, courseNoun }: { courses
           }}
         />
       </Field>
-      <Field label="Code" id="code" error={error("code")}>
+      <Field label={t.course.code} id="code" error={error("code")}>
         <Input
           id="code"
           required
@@ -82,20 +84,20 @@ export function NewBatchForm({ courses, branches, today, courseNoun }: { courses
           }}
         />
       </Field>
-      <Field label="Starts" id="starts_on" error={error("starts_on")}>
+      <Field label={t.batchForm.starts} id="starts_on" error={error("starts_on")}>
         <Input id="starts_on" type="date" required value={values.starts_on} onChange={set("starts_on")} />
       </Field>
-      <Field label="Ends (optional)" id="ends_on" error={error("ends_on")}>
+      <Field label={t.batchForm.endsOptional} id="ends_on" error={error("ends_on")}>
         <Input id="ends_on" type="date" value={values.ends_on} onChange={set("ends_on")} />
       </Field>
-      <Field label="Places (optional)" id="capacity" error={error("capacity")}>
+      <Field label={t.batchForm.placesOptional} id="capacity" error={error("capacity")}>
         <Input id="capacity" type="number" min={1} max={500} value={values.capacity} onChange={set("capacity")} />
       </Field>
-      <Field label="Taught" id="delivery_mode" error={error("delivery_mode")}>
+      <Field label={t.batchForm.taught} id="delivery_mode" error={error("delivery_mode")}>
         <NativeSelect id="delivery_mode" value={values.delivery_mode} onChange={set("delivery_mode")}>
-          <option value="in_person">In person</option>
-          <option value="online">Online</option>
-          <option value="hybrid">Hybrid</option>
+          <option value="in_person">{t.batchForm.inPerson}</option>
+          <option value="online">{t.batchForm.online}</option>
+          <option value="hybrid">{t.batchForm.hybrid}</option>
         </NativeSelect>
       </Field>
       {!result.ok && result.message && <p className="text-sm text-bad sm:col-span-2">{result.message}</p>}

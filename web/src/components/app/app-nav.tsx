@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Icons are chosen by name, not passed as components: a layout is a server component, and a
@@ -56,6 +57,7 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  const t = useT();
   const pathname = usePathname();
 
   // The most specific matching item wins, so /billing/usage never lights up two rows at once.
@@ -64,7 +66,7 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
+    <nav aria-label={t.nav.label} className="flex flex-col gap-0.5">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active = item.href === current;
@@ -95,7 +97,12 @@ function Brand({ tenantName }: { tenantName: string }) {
       <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
         T
       </span>
-      <span className="truncate text-sm font-semibold">{tenantName}</span>
+      {/* dir="auto": an academy's own name is whatever script the academy writes in, and a Latin
+          name inside an Arabic interface is ordinary. Without it the browser lays the name out in
+          the surrounding direction and truncates it from the wrong end. */}
+      <span dir="auto" className="truncate text-sm font-semibold">
+        {tenantName}
+      </span>
     </div>
   );
 }
@@ -121,6 +128,7 @@ export function AppNav({
   userName: string;
   footer: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -150,7 +158,9 @@ export function AppNav({
         <NavLinks items={items} onNavigate={onNavigate} />
       </div>
       <div className="border-t px-5 pt-3">
-        <p className="truncate text-xs text-muted-foreground">{userName}</p>
+        <p dir="auto" className="truncate text-xs text-muted-foreground">
+          {userName}
+        </p>
         <div className="mt-1 [&_button]:px-0">{footer}</div>
       </div>
     </div>
@@ -164,30 +174,35 @@ export function AppNav({
           type="button"
           variant="ghost"
           size="sm"
-          aria-label="Open menu"
+          aria-label={t.nav.openMenu}
           aria-expanded={open}
           onClick={() => setOpen(true)}
         >
           <Menu aria-hidden className="size-4" />
         </Button>
-        <span className="truncate text-sm font-semibold">{tenantName}</span>
+        {/* dir="auto": an academy's own name is whatever script the academy writes in, and a Latin
+          name inside an Arabic interface is ordinary. Without it the browser lays the name out in
+          the surrounding direction and truncates it from the wrong end. */}
+      <span dir="auto" className="truncate text-sm font-semibold">
+        {tenantName}
+      </span>
       </header>
 
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
           <button
             type="button"
-            aria-label="Close menu"
+            aria-label={t.nav.closeMenu}
             className="absolute inset-0 bg-black/40"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 w-64 border-r bg-card shadow-lg">
+          <div className="absolute inset-y-0 start-0 w-64 border-e bg-card shadow-lg">
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              aria-label="Close menu"
-              className="absolute right-2 top-2"
+              aria-label={t.nav.closeMenu}
+              className="absolute end-2 top-2"
               onClick={() => setOpen(false)}
             >
               <X aria-hidden className="size-4" />
@@ -200,7 +215,7 @@ export function AppNav({
       {/* Wide screens: always there, so the place you are is always visible. */}
       <aside
         id="app-sidebar"
-        className="sticky top-0 hidden h-svh w-60 shrink-0 border-r bg-card md:block"
+        className="sticky top-0 hidden h-svh w-60 shrink-0 border-e bg-card md:block"
       >
         {panel()}
       </aside>

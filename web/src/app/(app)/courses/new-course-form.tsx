@@ -7,10 +7,12 @@ import { createCourse, type SetupResult } from "@/app/(app)/batches/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/provider";
 import { NativeSelect } from "@/components/ui/native-select";
 import { suggestCode } from "@/lib/setup";
 
 export function NewCourseForm({ brands }: { brands: { id: number; name: string }[] }) {
+  const t = useT();
   const [state, action, pending] = useActionState(createCourse, { ok: false } as SetupResult);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -37,7 +39,7 @@ export function NewCourseForm({ brands }: { brands: { id: number; name: string }
     <form ref={form} action={action} className="space-y-3">
       {brands.length > 1 ? (
         <div className="space-y-1.5">
-          <Label htmlFor="brand_id">Brand</Label>
+          <Label htmlFor="brand_id">{t.course.brand}</Label>
           <NativeSelect id="brand_id" name="brand_id" defaultValue={brands[0]?.id}>
             {brands.map((b) => (
               <option key={b.id} value={b.id}>
@@ -50,7 +52,7 @@ export function NewCourseForm({ brands }: { brands: { id: number; name: string }
         <input type="hidden" name="brand_id" value={brands[0]?.id ?? ""} />
       )}
       <div className="space-y-1.5">
-        <Label htmlFor="course-name">Name</Label>
+        <Label htmlFor="course-name">{t.course.name}</Label>
         <Input
           id="course-name"
           name="name"
@@ -66,7 +68,7 @@ export function NewCourseForm({ brands }: { brands: { id: number; name: string }
         {error("name") && <p className="text-xs text-bad">{error("name")}</p>}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="course-code">Code</Label>
+        <Label htmlFor="course-code">{t.course.code}</Label>
         <Input
           id="course-code"
           name="code"
@@ -83,21 +85,21 @@ export function NewCourseForm({ brands }: { brands: { id: number; name: string }
         {error("code") ? (
           <p className="text-xs text-bad">{error("code")}</p>
         ) : (
-          <p className="text-xs text-muted-foreground">Letters, digits and dashes. Shown on reports and exports.</p>
+          <p className="text-xs text-muted-foreground">{t.course.codeHelp}</p>
         )}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="audience">Who it is for</Label>
+        <Label htmlFor="audience">{t.course.audience}</Label>
         <NativeSelect id="audience" name="audience" defaultValue="">
-          <option value="">Not specified</option>
-          <option value="kids">Children</option>
-          <option value="teens">Teenagers</option>
-          <option value="adults">Adults</option>
-          <option value="corporate">Corporate</option>
+          <option value="">{t.course.audienceUnset}</option>
+          <option value="kids">{t.course.audienceKids}</option>
+          <option value="teens">{t.course.audienceTeens}</option>
+          <option value="adults">{t.course.audienceAdults}</option>
+          <option value="corporate">{t.course.audienceCorporate}</option>
         </NativeSelect>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="period_type">Reports cover</Label>
+        <Label htmlFor="period_type">{t.course.reportsCover}</Label>
         <NativeSelect id="period_type" name="period_type" value={period} onChange={(e) => setPeriod(e.target.value)}>
           <option value="monthly">A month</option>
           <option value="quarter">A quarter</option>
@@ -106,13 +108,13 @@ export function NewCourseForm({ brands }: { brands: { id: number; name: string }
         </NativeSelect>
         {period === "block" && (
           <div className="flex items-center gap-2 pt-1 text-sm">
-            <Input name="period_block_weeks" type="number" min={1} max={52} defaultValue={4} className="w-20" aria-label="Weeks per block" />
+            <Input name="period_block_weeks" type="number" min={1} max={52} defaultValue={4} className="w-20" aria-label={t.course.weeksPerBlock} />
             weeks each
           </div>
         )}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="description">Description (optional)</Label>
+        <Label htmlFor="description">{t.course.descriptionOptional}</Label>
         <Input id="description" name="description" maxLength={2000} />
       </div>
       {!state.ok && state.message && !Object.keys(state.errors ?? {}).some((f) => ["name", "code"].includes(f)) && (

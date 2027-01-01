@@ -36,6 +36,7 @@ invalidates no reference.
 - `LEARNER-IMPORT.md` — importing learners and guardians from a spreadsheet: template, preview, commit
 - `LEARNER-EXPORT.md` — exporting the learner list: one query and one column catalogue behind both the screen and the file, and who may download one
 - `PORTAL.md` — the read-only portal for guardians and adult learners: who gets one, what it shows, and what it never shows.
+- `INTERFACE-LANGUAGE.md` — the language the interface is read in: the catalogue, why terminology stays out of it, right-to-left layout, and how to add a language
 
 ## Regenerating
 

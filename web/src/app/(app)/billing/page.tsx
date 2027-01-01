@@ -9,24 +9,30 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { formatLocalDateShort } from "@/lib/time";
 import type { Billing } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Billing" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.billing };
+}
 
 export default async function BillingPage() {
   if (!can(await getMe(), "billing.manage")) {
     notFound();
   }
 
+  const { t } = await getLocalisation();
   const { data: billing } = await api<{ data: Billing }>("billing");
   const method = billing.payment_method;
 
   return (
     <>
-      <PageHeader title="Billing" description="How you pay, and for what. Nothing here needs an email to us." />
+      <PageHeader title={t.billing.title} description={t.billing.blurb} />
 
       {billing.trial && (
         <Card className="mb-6">
@@ -49,21 +55,21 @@ export default async function BillingPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>What you are billed for</CardTitle>
+            <CardTitle>{t.billing.billedFor}</CardTitle>
             <CardDescription>
               The live count this period, how it is counted, and every invoice with the day its figure came from.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild size="sm" variant="outline">
-              <Link href="/billing/usage">Usage and invoices</Link>
+              <Link href="/billing/usage">{t.billing.usageAndInvoices}</Link>
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Plan</CardTitle>
+            <CardTitle>{t.billing.plan}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             <div className="flex items-center gap-2">
@@ -80,14 +86,14 @@ export default async function BillingPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Payment method</CardTitle>
+            <CardTitle>{t.billing.paymentMethod}</CardTitle>
             <CardDescription>{method.summary}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {method.needs_attention && (
               <Alert variant="warn">
-                <AlertTitle>The next invoice cannot be collected</AlertTitle>
-                <AlertDescription>Add a card that has not expired, or switch to invoicing.</AlertDescription>
+                <AlertTitle>{t.billing.cannotCollect}</AlertTitle>
+                <AlertDescription>{t.billing.cannotCollectHelp}</AlertDescription>
               </Alert>
             )}
             {method.card_available && <PaymentMethodButton hasCard={method.card !== null} />}
@@ -98,14 +104,14 @@ export default async function BillingPage() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>Closing your academy</CardTitle>
+          <CardTitle>{t.billing.closing}</CardTitle>
           <CardDescription>
             What cancelling does to your data, and on which dates. Reading it changes nothing.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild size="sm" variant="outline">
-            <Link href="/billing/cancel">Cancel your subscription</Link>
+            <Link href="/billing/cancel">{t.billing.cancelSubscription}</Link>
           </Button>
         </CardContent>
       </Card>

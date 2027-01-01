@@ -6,8 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
 import { formatLocalDate } from "@/lib/time";
+import { defaultLocalisation } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Accept invitation" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = defaultLocalisation;
+
+  return { title: t.titles.acceptInvitation };
+}
 
 interface Preview {
   academy: string | null;

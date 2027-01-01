@@ -7,13 +7,19 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { api, type Paginated } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
-import { getMe } from "@/lib/me";
+import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Batch, Enrollment, NoteCategory, Period } from "@/lib/types";
+import { getLocalisation } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Notes" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.notes };
+}
 
 export default async function BatchNotesPage({ params, searchParams }: PageProps<"/batches/[id]/notes">) {
+  const [terms, { t }] = await Promise.all([getTerms(), getLocalisation()]);
   const { id } = await params;
   const query = await searchParams;
 
@@ -63,13 +69,13 @@ export default async function BatchNotesPage({ params, searchParams }: PageProps
         description={`${batch.name}. Notes marked for the report appear on ${period}'s report.`}
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link href={`/batches/${id}`}>Back to batch</Link>
+            <Link href={`/batches/${id}`}>{t.batchDetail.backToBatch(terms.batch.singular.toLowerCase())}</Link>
           </Button>
         }
       />
 
       {learners.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody is enrolled in this batch yet.</p>
+        <p className="text-sm text-muted-foreground">{t.notes.nobodyEnrolled(terms.batch.singular.toLowerCase())}</p>
       ) : categories.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No kinds of note are set up for this academy yet. An administrator can add them in the admin panel.

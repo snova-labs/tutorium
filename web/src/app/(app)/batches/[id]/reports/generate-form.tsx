@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { runFinished, runLabel, runReasons } from "@/lib/reports";
 import type { ReportRun } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 const initial: GenerateState = {};
 
@@ -67,6 +68,7 @@ export function GenerateForm({
 }
 
 function RunProgress({ runId, batchId, period }: { runId: number; batchId: number; period: string }) {
+  const t = useT();
   const [run, setRun] = useState<ReportRun | null>(null);
 
   useEffect(() => {
@@ -123,10 +125,10 @@ function RunProgress({ runId, batchId, period }: { runId: number; batchId: numbe
           ))}
         </ul>
       )}
-      <p className="text-sm text-muted-foreground">You can leave this page; generation carries on.</p>
+      <p className="text-sm text-muted-foreground">{t.generate.canLeave}</p>
       {run && runFinished(run.status) && (
         <Button asChild variant="outline" size="sm">
-          <Link href={{ pathname: "/reports", query: { batch_id: batchId, period } }}>Open these reports</Link>
+          <Link href={{ pathname: "/reports", query: { batch_id: batchId, period } }}>{t.generate.openReports}</Link>
         </Button>
       )}
     </div>

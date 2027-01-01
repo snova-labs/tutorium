@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/provider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** One reducer for every step, so the preview survives a failed commit. */
@@ -32,14 +33,15 @@ async function step(state: ImportState, formData: FormData): Promise<ImportState
   }
 }
 
-export function ImportWizard() {
+export function ImportWizard({ learnerNoun }: { learnerNoun: string }) {
+  const t = useT();
   const [state, action, pending] = useActionState(step, { stage: "upload" } as ImportState);
 
   if (state.stage === "upload") {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Choose a file</CardTitle>
+          <CardTitle>{t.importWizard.chooseFile}</CardTitle>
           <CardDescription>
             An .xlsx or .csv file, up to 5 MB and 5,000 rows. The first row names the columns.{" "}
             {/* A file download from a route handler, not a page: a plain link, so the browser saves it. */}
@@ -54,7 +56,7 @@ export function ImportWizard() {
           <form action={action} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="intent" value="preview" />
             <div className="space-y-1.5">
-              <Label htmlFor="file">Spreadsheet</Label>
+              <Label htmlFor="file">{t.importWizard.spreadsheet}</Label>
               <Input id="file" name="file" type="file" accept=".xlsx,.csv" required className="max-w-sm" />
             </div>
             <Button type="submit" disabled={pending}>
@@ -66,7 +68,7 @@ export function ImportWizard() {
               <AlertDescription>{state.error}</AlertDescription>
             </Alert>
           )}
-          <p className="mt-4 text-xs text-muted-foreground">Nothing is added until you confirm the next step.</p>
+          <p className="mt-4 text-xs text-muted-foreground">{t.importWizard.nothingAdded}</p>
         </CardContent>
       </Card>
     );
@@ -82,11 +84,11 @@ export function ImportWizard() {
         <AlertDescription>
           <div className="mt-2 flex gap-2">
             <Button asChild size="sm">
-              <Link href="/learners">See learners</Link>
+              <Link href="/learners">{t.importWizard.seeLearners(learnerNoun)}</Link>
             </Button>
             {preview.rejects_url && (
               <Button asChild size="sm" variant="outline">
-                <a href={`/learners/import/${preview.id}/rejects`}>Download blocked rows</a>
+                <a href={`/learners/import/${preview.id}/rejects`}>{t.importWizard.downloadBlocked}</a>
               </Button>
             )}
           </div>
@@ -115,7 +117,7 @@ export function ImportWizard() {
       {preview.blocked.length > 0 && (
         <Card className="pb-0">
           <CardHeader>
-            <CardTitle>Blocked rows</CardTitle>
+            <CardTitle>{t.importWizard.blockedRows}</CardTitle>
             <CardDescription>
               These will not be imported. Row numbers match your spreadsheet.{" "}
               <a className="underline" href={`/learners/import/${preview.id}/rejects`}>
@@ -127,15 +129,15 @@ export function ImportWizard() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-6">Row</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Problems</TableHead>
+                <TableHead className="ps-6">Row</TableHead>
+                <TableHead>{t.course.name}</TableHead>
+                <TableHead>{t.importWizard.columnProblems}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {preview.blocked.map((row) => (
                 <TableRow key={row.row}>
-                  <TableCell className="pl-6 font-mono">{row.row}</TableCell>
+                  <TableCell className="ps-6 font-mono">{row.row}</TableCell>
                   <TableCell>{row.values.legal_name ?? <span className="text-faint">(no name)</span>}</TableCell>
                   <TableCell className="whitespace-normal text-bad">{row.reasons.join(" ")}</TableCell>
                 </TableRow>
@@ -148,22 +150,22 @@ export function ImportWizard() {
       {preview.possible_duplicates.length > 0 && (
         <Card className="pb-0">
           <CardHeader>
-            <CardTitle>Possibly already on file</CardTitle>
-            <CardDescription>Left out unless you choose to include them below.</CardDescription>
+            <CardTitle>{t.importWizard.possiblyOnFile}</CardTitle>
+            <CardDescription>{t.importWizard.leftOutUnless}</CardDescription>
           </CardHeader>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-6">Row</TableHead>
-                <TableHead>Name</TableHead>
+                <TableHead className="ps-6">Row</TableHead>
+                <TableHead>{t.course.name}</TableHead>
                 <TableHead>Why</TableHead>
-                <TableHead>Existing</TableHead>
+                <TableHead>{t.importWizard.columnExisting}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {preview.possible_duplicates.map((row) => (
                 <TableRow key={row.row}>
-                  <TableCell className="pl-6 font-mono">{row.row}</TableCell>
+                  <TableCell className="ps-6 font-mono">{row.row}</TableCell>
                   <TableCell>{row.name}</TableCell>
                   <TableCell>{row.reason}</TableCell>
                   <TableCell className="font-mono text-xs">{row.matches.join(", ")}</TableCell>

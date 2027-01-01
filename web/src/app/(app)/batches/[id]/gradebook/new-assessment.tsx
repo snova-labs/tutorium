@@ -19,6 +19,7 @@ import {
   schemeHint,
 } from "@/lib/assessments";
 import type { GradeBook, GradingVocabularies } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 const blank: Criterion = { name: "", max_points: "", descriptor: "" };
 
@@ -31,6 +32,7 @@ export function NewAssessment({
   period: GradeBook["period"];
   vocabularies: GradingVocabularies;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(createAssessment.bind(null, batchId), { ok: false } as AssessmentResult);
   const [title, setTitle] = useState("");
   const [schemeId, setSchemeId] = useState(String(vocabularies.grading_schemes[0]?.id ?? ""));
@@ -71,7 +73,7 @@ export function NewAssessment({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="title">Title</Label>
+          <Label htmlFor="title">{t.grades.assessmentTitle}</Label>
           <Input
             id="title"
             name="title"
@@ -83,7 +85,7 @@ export function NewAssessment({
           {error("title") && <p className="text-xs text-bad">{error("title")}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="assessment_type_id">Kind</Label>
+          <Label htmlFor="assessment_type_id">{t.grades.kind}</Label>
           <NativeSelect id="assessment_type_id" name="assessment_type_id" defaultValue={vocabularies.assessment_types[0]?.id}>
             {vocabularies.assessment_types.map((type) => (
               <option key={type.id} value={type.id}>
@@ -91,10 +93,10 @@ export function NewAssessment({
               </option>
             ))}
           </NativeSelect>
-          <p className="text-xs text-muted-foreground">Decides how it is weighted in the average.</p>
+          <p className="text-xs text-muted-foreground">{t.grades.kindHelp}</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="grading_scheme_id">Marked as</Label>
+          <Label htmlFor="grading_scheme_id">{t.grades.markedAs}</Label>
           <NativeSelect
             id="grading_scheme_id"
             name="grading_scheme_id"
@@ -117,7 +119,7 @@ export function NewAssessment({
         <div className="grid grid-cols-2 gap-4">
           {needsMaximum(scheme) && (
             <div className="space-y-1.5">
-              <Label htmlFor="max_points">Out of</Label>
+              <Label htmlFor="max_points">{t.grades.outOf}</Label>
               <Input
                 id="max_points"
                 name="max_points"
@@ -226,7 +228,7 @@ export function NewAssessment({
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="description">What the class is asked to do (optional)</Label>
+        <Label htmlFor="description">{t.grades.whatAsked}</Label>
         <Input id="description" name="description" maxLength={2000} />
       </div>
 

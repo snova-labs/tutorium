@@ -4,10 +4,13 @@ export interface Me {
   id: number;
   name: string;
   email: string;
+  /** This person's own interface language, which wins over the academy's (SL-512). */
+  locale: string | null;
   timezone: string | null;
   roles: string[];
   permissions: string[];
-  tenant: { id: number; name: string; status: string };
+  /** `locale` here is the academy's default language, used when a person has set none. */
+  tenant: { id: number; name: string; status: string; locale: string | null };
 }
 
 export interface Learner {

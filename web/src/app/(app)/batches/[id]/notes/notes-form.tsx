@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { NoteDraft } from "@/lib/reports";
 import type { NoteCategory } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 export interface NoteLearner {
   enrollmentId: number;
@@ -33,6 +34,7 @@ export function NotesForm({
   categories: NoteCategory[];
   learners: NoteLearner[];
 }) {
+  const t = useT();
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? 0);
   const defaultOnReport = categories.find((c) => c.id === categoryId)?.report_visible_default ?? true;
   const blank = (onReport: boolean) =>
@@ -64,7 +66,7 @@ export function NotesForm({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-56 space-y-1.5">
-          <Label htmlFor="category">Kind of note</Label>
+          <Label htmlFor="category">{t.notes.kindOfNote}</Label>
           <NativeSelect
             id="category"
             value={categoryId}
@@ -111,7 +113,7 @@ export function NotesForm({
                   onChange={(e) => update(learner.enrollmentId, { body: e.target.value })}
                   rows={2}
                   maxLength={4000}
-                  placeholder="Leave empty to skip"
+                  placeholder={t.notes.leaveEmpty}
                   className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 />
                 <div className="flex items-center gap-2">
@@ -134,7 +136,7 @@ export function NotesForm({
         <Button onClick={save} disabled={saving || written === 0}>
           {saving ? "Saving…" : `Save ${written} ${written === 1 ? "note" : "notes"}`}
         </Button>
-        <span className="text-sm text-muted-foreground">Empty boxes are skipped.</span>
+        <span className="text-sm text-muted-foreground">{t.notes.emptySkipped}</span>
       </div>
     </div>
   );

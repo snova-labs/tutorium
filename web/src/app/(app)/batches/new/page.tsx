@@ -11,13 +11,15 @@ import { api, type Paginated } from "@/lib/api";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Branch, CourseSummary } from "@/lib/types";
+import { getLocalisation } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `New ${(await getTerms()).batch.singular.toLowerCase()}` };
 }
 
 export default async function NewBatchPage() {
-  const [me, terms] = await Promise.all([getMe(), getTerms()]);
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
+
 
   if (!can(me, "batches.manage")) {
     redirect("/batches");
@@ -32,7 +34,7 @@ export default async function NewBatchPage() {
     <>
       <PageHeader
         title={`New ${terms.batch.singular.toLowerCase()}`}
-        description="Its timetable, teachers and sessions come next, on its own page."
+        description={t.newBatch.blurb(terms.session.plural.toLowerCase())}
         actions={
           <Button asChild variant="ghost" size="sm">
             <Link href="/batches">All {terms.batch.plural.toLowerCase()}</Link>

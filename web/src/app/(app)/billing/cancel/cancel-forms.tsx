@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CancellationTerms } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 function Outcome({ state }: { state: BillingActionState }) {
   if (state.message) {
@@ -30,6 +31,7 @@ function Outcome({ state }: { state: BillingActionState }) {
 }
 
 export function CancelForm({ terms }: { terms: CancellationTerms }) {
+  const t = useT();
   const [state, action, pending] = useActionState(cancelSubscription, {});
 
   return (
@@ -37,15 +39,15 @@ export function CancelForm({ terms }: { terms: CancellationTerms }) {
       <input type="hidden" name="service_ends_on" value={terms.service_ends_on} />
 
       <div className="space-y-2">
-        <Label htmlFor="reason">Why are you leaving? (optional)</Label>
-        <Input id="reason" name="reason" maxLength={255} placeholder="It helps us, and you can leave it blank." />
+        <Label htmlFor="reason">{t.billingForms.whyLeaving}</Label>
+        <Input id="reason" name="reason" maxLength={255} placeholder={t.billingForms.whyHelps} />
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="confirm_date">
           Type <span className="font-mono">{terms.service_ends_on}</span> to confirm
         </Label>
-        <Input id="confirm_date" name="confirm_date" autoComplete="off" placeholder="YYYY-MM-DD" required />
+        <Input id="confirm_date" name="confirm_date" autoComplete="off" placeholder={t.billingForms.datePlaceholder} required />
         <p className="text-muted-foreground text-sm">
           The date your academy stops working. Typing it is how we know you have read the dates above.
         </p>

@@ -33,6 +33,7 @@ return [
         'periods.type' => 'monthly',
 
         // Locale and time
+        'locale.language' => 'en',
         'locale.calendar' => 'gregorian',
         'locale.week_start' => 'monday',
         'locale.weekend_days' => ['saturday', 'sunday'],
@@ -195,8 +196,19 @@ return [
         ],
 
         'locale' => [
-            'name' => 'Dates',
+            'name' => 'Language and dates',
             'keys' => [
+                'locale.language' => [
+                    'type' => 'choice',
+                    'label' => 'Language',
+                    'help' => 'The language the interface is shown in. What this academy calls a '
+                        .'learner, a batch and the rest stays as you have set it under its own '
+                        .'heading: a translation should not overrule your own words.',
+                    // Only languages with a complete catalogue are offered. A half-translated
+                    // interface is worse than an English one, because the gaps land in whichever
+                    // screens were written last rather than the ones a customer cares least about.
+                    'choices' => ['en' => 'English'],
+                ],
                 'locale.calendar' => [
                     'type' => 'choice',
                     'label' => 'Calendar',

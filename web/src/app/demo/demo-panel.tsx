@@ -13,8 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { isBusy, needsEmailedCode, stateLabel, type DemoStatus } from "@/lib/demo";
+import { useT } from "@/lib/i18n/provider";
 
 export function DemoPanel({ status }: { status: DemoStatus }) {
+  const t = useT();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null);
@@ -47,7 +49,7 @@ export function DemoPanel({ status }: { status: DemoStatus }) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Demo academies</CardTitle>
+          <CardTitle>{t.demo.academies}</CardTitle>
           <CardDescription>
             Four example academies, one of each kind the platform serves, each with a term already under way. Every name is
             invented and every address is on a reserved domain, so nothing reaches a real person.
@@ -72,7 +74,7 @@ export function DemoPanel({ status }: { status: DemoStatus }) {
             }}
           >
             <div className="max-w-sm space-y-1.5">
-              <Label htmlFor="password">Demo password</Label>
+              <Label htmlFor="password">{t.demo.password}</Label>
               <Input
                 id="password"
                 type="password"
@@ -81,7 +83,7 @@ export function DemoPanel({ status }: { status: DemoStatus }) {
                 onChange={(event) => setPassword(event.target.value)}
                 required
               />
-              <p className="text-xs text-muted-foreground">It is also the password of every demo account.</p>
+              <p className="text-xs text-muted-foreground">{t.demo.passwordHelp}</p>
             </div>
             {/* A refusal stays until the next try; "started" only matters while it is running. */}
             {result && (!result.ok || busy) && <p className={`text-sm ${result.ok ? "text-ok" : "text-bad"}`}>{result.message}</p>}
@@ -122,17 +124,17 @@ export function DemoPanel({ status }: { status: DemoStatus }) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="pl-6">Who</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead className="pr-6">Role</TableHead>
+                      <TableHead className="ps-6">Who</TableHead>
+                      <TableHead>{t.forms.email}</TableHead>
+                      <TableHead className="pe-6">{t.forms.role}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {academy.accounts.map((account) => (
                       <TableRow key={account.email}>
-                        <TableCell className="pl-6">{account.name}</TableCell>
+                        <TableCell className="ps-6">{account.name}</TableCell>
                         <TableCell className="font-mono text-xs">{account.email}</TableCell>
-                        <TableCell className="pr-6">
+                        <TableCell className="pe-6">
                           {account.role}
                           {needsEmailedCode(account.role) && <span className="text-xs text-muted-foreground"> · emailed code</span>}
                         </TableCell>

@@ -5,23 +5,29 @@ import { ListCard } from "@/app/(app)/settings/lists/list-card";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import type { Vocabulary } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Your lists" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.yourLists };
+}
 
 export default async function ListsPage() {
   // No permission check here: the API leaves out the lists this person may not read, and a teacher
   // reading the note categories is ordinary work rather than something to redirect away from.
+  const { t } = await getLocalisation();
   const lists = await api<{ data: Vocabulary[] }>("vocabularies").then((r) => r.data);
 
   return (
     <>
       <PageHeader
-        title="Your lists"
-        description="The small lists the rest of the product chooses from. A preset filled them in; these are yours to change."
+        title={t.settings.listsTitle}
+        description={t.settings.listsBlurb}
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link href="/settings">Settings</Link>
+            <Link href="/settings">{t.settings.title}</Link>
           </Button>
         }
       />

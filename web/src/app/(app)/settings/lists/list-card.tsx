@@ -12,8 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Vocabulary, VocabularyTerm } from "@/lib/types";
 import { inOfferedOrder, removalBlock, termSummary } from "@/lib/vocabularies";
+import { useT } from "@/lib/i18n/provider";
 
 export function ListCard({ list }: { list: Vocabulary }) {
+  const t = useT();
   const terms = inOfferedOrder(list);
 
   return (
@@ -29,7 +31,7 @@ export function ListCard({ list }: { list: Vocabulary }) {
               <TermRow list={list} term={term} />
             </li>
           ))}
-          {terms.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nothing in this list yet.</li>}
+          {terms.length === 0 && <li className="p-3 text-sm text-muted-foreground">{t.lists.empty}</li>}
         </ul>
 
         {list.can_manage && <AddTerm list={list} />}
@@ -74,7 +76,7 @@ function TermRow({ list, term }: { list: Vocabulary; term: VocabularyTerm }) {
           <p className="text-sm font-medium">
             {term.name}
             {list.deactivates && !term.is_active && (
-              <Badge variant="outline" className="ml-2">
+              <Badge variant="outline" className="ms-2">
                 Off
               </Badge>
             )}
@@ -171,6 +173,7 @@ function Fields({
   onCancel?: () => void;
   formRef?: React.RefObject<HTMLFormElement | null>;
 }) {
+  const t = useT();
   const id = (field: string) => `${list.key}-${term?.id ?? "new"}-${field}`;
   const error = (field: string) => (state.ok ? undefined : state.errors?.[field]);
 
@@ -178,7 +181,7 @@ function Fields({
     <form ref={formRef} action={action} className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1 space-y-1.5">
-          <Label htmlFor={id("name")}>Name</Label>
+          <Label htmlFor={id("name")}>{t.lists.name}</Label>
           <Input
             id={id("name")}
             name="name"
@@ -190,13 +193,13 @@ function Fields({
           />
         </div>
         <div className="w-32 space-y-1.5">
-          <Label htmlFor={id("color")}>Colour</Label>
+          <Label htmlFor={id("color")}>{t.lists.colour}</Label>
           <Input
             id={id("color")}
             name="color"
             maxLength={9}
             defaultValue={term?.color ?? ""}
-            placeholder="#1B5FAA"
+            placeholder={t.lists.colourPlaceholder}
             aria-invalid={error("color") ? true : undefined}
           />
         </div>

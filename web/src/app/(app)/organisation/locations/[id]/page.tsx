@@ -12,15 +12,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Paginated } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { formatLocalDate } from "@/lib/time";
 import type { Branch, Closure } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Location" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.location };
+}
 
 export default async function LocationPage({ params }: PageProps<"/organisation/locations/[id]">) {
-  const me = await getMe();
+  const [me, { t }] = await Promise.all([getMe(), getLocalisation()]);
 
   if (!can(me, "organisation.manage")) {
     redirect("/");
@@ -43,12 +48,12 @@ export default async function LocationPage({ params }: PageProps<"/organisation/
     <>
       <PageHeader
         title={branch.name}
-        description="Changing the timezone or week here affects classes scheduled from now on, not ones already on the calendar."
+        description={t.organisation.locationBlurb}
         actions={
           <>
-            {branch.is_active === false && <Badge variant="outline">Archived</Badge>}
+            {branch.is_active === false && <Badge variant="outline">{t.organisation.archived}</Badge>}
             <Button asChild variant="ghost" size="sm">
-              <Link href="/organisation">Your academy</Link>
+              <Link href="/organisation">{t.organisation.title}</Link>
             </Button>
           </>
         }
@@ -63,7 +68,7 @@ export default async function LocationPage({ params }: PageProps<"/organisation/
 
         <Card>
           <CardHeader>
-            <CardTitle>Days closed</CardTitle>
+            <CardTitle>{t.organisation.daysClosed}</CardTitle>
             <CardDescription>
               Sessions are not generated for these days, and generating says which days it skipped. Dates already past
               are not listed, because they change nothing from here on.
@@ -71,7 +76,7 @@ export default async function LocationPage({ params }: PageProps<"/organisation/
           </CardHeader>
           <CardContent className="space-y-5">
             {closures.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing closed ahead.</p>
+              <p className="text-sm text-muted-foreground">{t.organisation.nothingClosed}</p>
             ) : (
               <ul className="divide-y rounded-lg border">
                 {closures.map((closure) => (
@@ -88,7 +93,7 @@ export default async function LocationPage({ params }: PageProps<"/organisation/
                       variant="ghost"
                       run={removeClosure.bind(null, closure.id)}
                       confirm={`Open ${branch.name} on ${formatLocalDate(closure.date)} again? Sessions already cancelled for it stay cancelled.`}
-                      pendingLabel="Removing…"
+                      pendingLabel={t.organisation.removing}
                     >
                       Remove
                     </ActionButton>

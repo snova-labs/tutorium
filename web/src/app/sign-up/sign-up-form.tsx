@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/provider";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
   countryForZone,
@@ -24,6 +25,7 @@ const initial: SignupState = { status: "editing" };
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function SignUpForm({ options }: { options: SignupOptions }) {
+  const t = useT();
   const [state, action, pending] = useActionState(signUp, initial);
   // The browser's timezone only exists on the client; on the server there is none to guess from.
   const zone = useSyncExternalStore(() => () => {}, browserZone, () => undefined);
@@ -31,12 +33,9 @@ export function SignUpForm({ options }: { options: SignupOptions }) {
   if (state.status === "sent") {
     return (
       <div className="space-y-3 text-sm">
-        <p className="font-medium">Check your email.</p>
-        <p className="text-muted-foreground">
-          We sent a link to <span className="font-medium text-foreground">{state.email}</span>. Use it to create your
-          account. Nothing is set up until you do, and the link works once.
-        </p>
-        <p className="text-muted-foreground">Not there after a few minutes? Check spam, or fill in the form again for a new link.</p>
+        <p className="font-medium">{t.signUp.checkEmail}</p>
+        <p className="text-muted-foreground">{t.signUp.sentTo(state.email ?? "")}</p>
+        <p className="text-muted-foreground">{t.signUp.notThere}</p>
       </div>
     );
   }
@@ -57,6 +56,7 @@ function Fields({
   pending: boolean;
   zone: string | undefined;
 }) {
+  const t = useT();
   const values = state.values ?? {};
   const [vertical, setVertical] = useState(
     () => options.presets.find((p) => p.code === values.preset_code)?.vertical ?? options.verticals[0]?.code ?? "",
@@ -85,24 +85,24 @@ function Fields({
         startTransition(() => action(formData));
       }}
     >
-      <Field label="Your name" name="owner_name" error={error("owner_name")}>
+      <Field label={t.signUp.yourName} name="owner_name" error={error("owner_name")}>
         <Input id="owner_name" name="owner_name" autoComplete="name" defaultValue={values.owner_name} required />
       </Field>
 
-      <Field label="Work email" name="owner_email" error={error("owner_email")}>
+      <Field label={t.forms.workEmail} name="owner_email" error={error("owner_email")}>
         <Input id="owner_email" name="owner_email" type="email" autoComplete="email" defaultValue={values.owner_email} required />
       </Field>
 
-      <Field label="Password" name="password" error={error("password")} hint="At least 12 characters. A short phrase works well.">
+      <Field label={t.forms.password} name="password" error={error("password")} hint={t.signUp.passwordHint}>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
       </Field>
 
-      <Field label="Academy name" name="name" error={error("name")}>
+      <Field label={t.signUp.academyName} name="name" error={error("name")}>
         <Input id="name" name="name" autoComplete="organization" defaultValue={values.name} required />
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Kind of academy" name="vertical">
+        <Field label={t.signUp.kindOfAcademy} name="vertical">
           <NativeSelect
             id="vertical"
             value={vertical}
@@ -119,7 +119,7 @@ function Fields({
           </NativeSelect>
         </Field>
 
-        <Field label="Starting point" name="preset_code" error={error("preset_code")}>
+        <Field label={t.signUp.startingPoint} name="preset_code" error={error("preset_code")}>
           <NativeSelect
             id="preset_code"
             name="preset_code"
@@ -139,7 +139,7 @@ function Fields({
       {summary && <p className="-mt-2 text-xs text-muted-foreground">{summary}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Country" name="country" error={error("country")}>
+        <Field label={t.signUp.country} name="country" error={error("country")}>
           <NativeSelect
             id="country"
             name="country"
@@ -161,7 +161,7 @@ function Fields({
           </NativeSelect>
         </Field>
 
-        <Field label="Timezone" name="timezone" error={error("timezone")}>
+        <Field label={t.locationForm.timezone} name="timezone" error={error("timezone")}>
           <NativeSelect
             id="timezone"
             name="timezone"
@@ -170,7 +170,7 @@ function Fields({
             disabled={zones.length === 0}
             required
           >
-            {zones.length === 0 && <option value="">Choose a country first</option>}
+            {zones.length === 0 && <option value="">{t.signUp.chooseCountryFirst}</option>}
             {zones.map((z) => (
               <option key={z} value={z}>
                 {zoneLabel(z)}
@@ -190,7 +190,7 @@ function Fields({
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Sending…" : "Create my account"}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">We will email a link to confirm your address first.</p>
+      <p className="text-center text-xs text-muted-foreground">{t.signUp.confirmFirst}</p>
     </form>
   );
 }

@@ -8,8 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useT } from "@/lib/i18n/provider";
 
-export function EnrolForm({ learnerId, batches }: { learnerId: number; batches: { id: number; label: string }[] }) {
+export function EnrolForm({
+  learnerId,
+  batches,
+  batchNoun,
+}: {
+  learnerId: number;
+  batches: { id: number; label: string }[];
+  batchNoun: string;
+}) {
+  const t = useT();
   const [state, action, pending] = useActionState(async (previous: FormResult, formData: FormData) => {
     const result = await enrol(learnerId, previous, formData);
 
@@ -21,7 +31,7 @@ export function EnrolForm({ learnerId, batches }: { learnerId: number; batches: 
   }, { ok: false } as FormResult);
 
   if (batches.length === 0) {
-    return <p className="text-sm text-muted-foreground">No other batch is taking enrollments.</p>;
+    return <p className="text-sm text-muted-foreground">{t.enrol.noOtherBatch(batchNoun)}</p>;
   }
 
   const error = state.errors?.batch_id ?? state.errors?.learner_id ?? (state.ok ? undefined : state.message);
@@ -29,7 +39,7 @@ export function EnrolForm({ learnerId, batches }: { learnerId: number; batches: 
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <div className="min-w-56 flex-1 space-y-1.5">
-        <Label htmlFor="batch_id">Batch</Label>
+        <Label htmlFor="batch_id">{batchNoun}</Label>
         <NativeSelect id="batch_id" name="batch_id" defaultValue="" required>
           <option value="" disabled>
             Choose…
@@ -42,14 +52,14 @@ export function EnrolForm({ learnerId, batches }: { learnerId: number; batches: 
         </NativeSelect>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="enrolled_on">From</Label>
+        <Label htmlFor="enrolled_on">{t.enrol.from}</Label>
         <Input id="enrolled_on" name="enrolled_on" type="date" className="w-40" />
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Enrolling…" : "Enrol"}
       </Button>
       {error && <p className="w-full text-sm text-bad">{error}</p>}
-      <p className="w-full text-xs text-muted-foreground">Leave the date empty for today, in the batch&apos;s clock.</p>
+      <p className="w-full text-xs text-muted-foreground">{t.enrol.dateEmptyHint}</p>
     </form>
   );
 }

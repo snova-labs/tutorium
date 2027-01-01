@@ -5,8 +5,13 @@ import { DemoPanel } from "@/app/demo/demo-panel";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
 import type { DemoStatus } from "@/lib/demo";
+import { defaultLocalisation } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Demo data" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = defaultLocalisation;
+
+  return { title: t.titles.demoData };
+}
 
 /**
  * Load or remove the demo academies with the demo password. Exists only where the API says so:

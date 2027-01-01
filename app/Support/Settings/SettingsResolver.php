@@ -20,6 +20,7 @@ use Illuminate\Support\Collection;
 final class SettingsResolver
 {
     /** @var array<string, Collection<int, Setting>> */
+    /** @var array<string, array<string, Collection<int, Setting>>> Rows for this request, per academy. */
     private array $loaded = [];
 
     public function __construct(private readonly TenantContext $context) {}
@@ -124,7 +125,16 @@ final class SettingsResolver
      */
     private function candidates(string $key): Collection
     {
-        return $this->loaded[$key] ??= Setting::query()->where('key', $key)->get();
+        // Keyed by academy, not by key alone. The resolver is scoped to a request, but one
+        // request serves many academies: every nightly sweep walks them with runAs, and a cache
+        // that forgot who asked would hand the second academy the first one's settings.
+        //
+        // 'none' when nothing is in scope: an operator console request resolves system defaults,
+        // and those are no more shareable with an academy's rows than one academy's are with
+        // another's.
+        $scope = (string) ($this->context->id() ?? 'none');
+
+        return $this->loaded[$scope][$key] ??= Setting::query()->where('key', $key)->get();
     }
 
     private function systemDefault(string $key): mixed
