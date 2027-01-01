@@ -19,7 +19,17 @@ use Illuminate\Support\Collection;
  */
 final class SettingsResolver
 {
-    /** @var array<string, Collection<int, Setting>> */
+    /**
+     * Rows already read, per academy.
+     *
+     * Keyed by tenant as well as by key, because one process can serve more than one academy: a
+     * nightly sweep walks every tenant through TenantContext::runAs, and a cache keyed on the key
+     * alone would answer the second academy with the first one's rows. The rows are fetched under
+     * whichever academy was in scope at the time, so the scope has to be part of what identifies
+     * them.
+     *
+     * @var array<string, array<string, Collection<int, Setting>>>
+     */
     private array $loaded = [];
 
     public function __construct(private readonly TenantContext $context) {}
@@ -124,7 +134,12 @@ final class SettingsResolver
      */
     private function candidates(string $key): Collection
     {
-        return $this->loaded[$key] ??= Setting::query()->where('key', $key)->get();
+        // 'none' when nothing is in scope: an operator console request resolves system defaults,
+        // and those are no more shareable with an academy's rows than one academy's are with
+        // another's.
+        $scope = (string) ($this->context->id() ?? 'none');
+
+        return $this->loaded[$scope][$key] ??= Setting::query()->where('key', $key)->get();
     }
 
     private function systemDefault(string $key): mixed

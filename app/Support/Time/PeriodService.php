@@ -7,6 +7,7 @@ namespace App\Support\Time;
 use App\Enums\PeriodType;
 use App\Models\Batch;
 use App\Models\ReportingPeriod;
+use App\Support\Calendars\SecondCalendarFormatter;
 use Carbon\CarbonImmutable;
 use RuntimeException;
 
@@ -20,6 +21,8 @@ use RuntimeException;
  */
 final class PeriodService
 {
+    public function __construct(private readonly SecondCalendarFormatter $calendars) {}
+
     /** The period containing a given moment, or now. */
     public function current(Batch $batch, ?CarbonImmutable $at = null): PeriodBoundary
     {
@@ -216,14 +219,22 @@ final class PeriodService
         CarbonImmutable $localStart,
         CarbonImmutable $localEnd,
     ): PeriodBoundary {
+        $starts = $localStart->startOfDay();
+        $ends = $localEnd->startOfDay();
+
         return new PeriodBoundary(
             type: $type,
             label: $label,
-            startsLocalDate: $localStart->startOfDay(),
-            endsLocalDate: $localEnd->startOfDay(),
+            startsLocalDate: $starts,
+            endsLocalDate: $ends,
             startsAtUtc: $localStart->startOfDay()->utc(),
             endsAtUtc: $localEnd->endOfDay()->utc(),
             timezone: $batch->timezone,
+            // Attached here because this is the only place a boundary is built. Leaving it to each
+            // endpoint would mean every new one had to remember, and the one that forgot would
+            // show a Nepali academy a date its parents do not read.
+            startsSecond: $this->calendars->format($starts),
+            endsSecond: $this->calendars->format($ends),
         );
     }
 }

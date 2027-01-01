@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { secondCalendarSpan } from "@/lib/calendars";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -60,6 +61,7 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
       <PageHeader
         title={`Reports: ${current.label}`}
         description={`${batch.name} · ${formatLocalDate(current.starts_local_date)} to ${formatLocalDate(current.ends_local_date)}`}
+        secondary={secondCalendarSpan(current)}
         actions={
           <>
             {previous && (

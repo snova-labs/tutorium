@@ -1,3 +1,5 @@
+import type { SecondCalendarReading } from "@/lib/calendars";
+
 /** Shapes of the Laravel API's resources, as the client uses them. */
 
 export interface Me {
@@ -383,7 +385,13 @@ export interface GradeBook {
     criteria: { id: number; name: string; max_points: string | number }[];
   }[];
   rows: { enrollment_id: number; number: string; name: string; cells: Record<string, GradeCell | null> }[];
-  period: { label: string; starts_local_date: string; ends_local_date: string; timezone: string };
+  period: {
+    label: string;
+    starts_local_date: string;
+    ends_local_date: string;
+    timezone: string;
+    second_calendar?: SecondCalendarReading | null;
+  };
   submission_statuses: {
     id: number;
     name: string;
