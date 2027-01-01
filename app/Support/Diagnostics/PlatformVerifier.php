@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Diagnostics;
 
+use App\Models\ErrorEvent;
+use App\Models\Operator;
 use App\Services\LicenceService;
 use App\Support\Pdf\PdfOptions;
 use App\Support\Pdf\PdfRenderer;
@@ -45,6 +47,7 @@ final class PlatformVerifier
             'Cache' => fn (): CheckResult => $this->cache(),
             'Queue' => fn (): CheckResult => $this->queueConnection(),
             'Failed jobs' => fn (): CheckResult => $this->failedJobs(),
+            'Error tracking' => fn (): CheckResult => $this->errorTracking(),
             'Mail' => fn (): CheckResult => $this->mailTransport(),
             'Report PDFs' => fn (): CheckResult => $this->pdfRenderer(),
         ];
@@ -177,6 +180,33 @@ final class PlatformVerifier
         return $count === 0
             ? CheckResult::ok('Failed jobs', 'none')
             : CheckResult::warn('Failed jobs', sprintf('%d waiting; read them with queue:failed', $count));
+    }
+
+    /**
+     * Whether a fault would reach anybody.
+     *
+     * Recording without alerting is a list nobody opens, which is the log file this replaced.
+     * Neither is a reason to refuse to serve traffic, so both are warnings.
+     */
+    private function errorTracking(): CheckResult
+    {
+        if (! (bool) config('errors.enabled', true)) {
+            return CheckResult::warn('Error tracking', 'off; exceptions and failed jobs go to the log only');
+        }
+
+        $outstanding = ErrorEvent::query()->whereNull('resolved_at')->count();
+        $detail = $outstanding === 0 ? 'on, nothing outstanding' : sprintf('on, %d outstanding', $outstanding);
+
+        if (! (bool) config('errors.alerts', true)) {
+            return CheckResult::warn('Error tracking', $detail.'; alerts off, so nobody is told');
+        }
+
+        if (Operator::query()->where('is_active', true)->count() === 0) {
+            // The alert has nowhere to go. Worth saying, because everything else looks healthy.
+            return CheckResult::warn('Error tracking', $detail.'; no active operator to alert');
+        }
+
+        return CheckResult::ok('Error tracking', $detail);
     }
 
     private function mailTransport(): CheckResult

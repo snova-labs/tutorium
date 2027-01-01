@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Operator\AuthController;
+use App\Http\Controllers\Operator\ErrorController;
 use App\Http\Controllers\Operator\ImpersonationController;
 use App\Http\Controllers\Operator\LicenceController;
 use App\Http\Controllers\Operator\TenantController;
@@ -61,3 +62,8 @@ Route::post('auth/two-factor/confirm', [AuthController::class, 'confirm'])
 Route::post('auth/two-factor/recovery-codes', [AuthController::class, 'regenerateRecoveryCodes'])
     ->middleware('throttle:10,1')->name('operator.auth.two-factor.recovery-codes');
 Route::post('auth/logout', [AuthController::class, 'logout'])->name('operator.auth.logout');
+
+// What is broken right now (SL-414). Platform-wide: a fault belongs to the release, and the
+// one worth looking at first is often the one hitting several academies at once.
+Route::get('errors', [ErrorController::class, 'index'])->name('operator.errors.index');
+Route::post('errors/{error}/resolve', [ErrorController::class, 'resolve'])->name('operator.errors.resolve');
