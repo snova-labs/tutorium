@@ -10,12 +10,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
-import { getMe } from "@/lib/me";
+import { getLocalisation } from "@/lib/i18n/server";
+import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { formatLocalDate } from "@/lib/time";
 import type { Batch, Period, ReportReadiness } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Reports" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.reports };
+}
 
 /**
  * Before the button, not after: who is ready, who has gaps, and who has nobody to send to, so a
@@ -48,7 +53,7 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
     throw error;
   }
 
-  const me = await getMe();
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
   const current = readiness.period;
   const index = periods.all.findIndex((p) => p.label === current.label);
   const previous = index > 0 ? periods.all[index - 1] : undefined;
@@ -64,25 +69,25 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
           <>
             {previous && (
               <Button asChild variant="outline" size="sm">
-                <Link href={{ pathname: `/batches/${id}/reports`, query: { period: previous.label } }}>Previous period</Link>
+                <Link href={{ pathname: `/batches/${id}/reports`, query: { period: previous.label } }}>{t.batchDetail.previousPeriod(terms.period.singular.toLowerCase())}</Link>
               </Button>
             )}
             {next && (
               <Button asChild variant="outline" size="sm">
-                <Link href={{ pathname: `/batches/${id}/reports`, query: { period: next.label } }}>Next period</Link>
+                <Link href={{ pathname: `/batches/${id}/reports`, query: { period: next.label } }}>{t.batchDetail.nextPeriod(terms.period.singular.toLowerCase())}</Link>
               </Button>
             )}
             <Button asChild variant="ghost" size="sm">
-              <Link href={`/batches/${id}`}>Back to batch</Link>
+              <Link href={`/batches/${id}`}>{t.batchDetail.backToBatch(terms.batch.singular.toLowerCase())}</Link>
             </Button>
           </>
         }
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Stat label="Ready" value={readiness.ready} tone="good" />
-        <Stat label="With gaps" value={readiness.with_gaps} tone={readiness.with_gaps > 0 ? "warn" : "neutral"} />
-        <Stat label="Nobody to send to" value={readiness.without_recipients} tone={readiness.without_recipients > 0 ? "bad" : "neutral"} />
+        <Stat label={t.batchDetail.statReady} value={readiness.ready} tone="good" />
+        <Stat label={t.batchDetail.statWithGaps} value={readiness.with_gaps} tone={readiness.with_gaps > 0 ? "warn" : "neutral"} />
+        <Stat label={t.batchDetail.statNobody} value={readiness.without_recipients} tone={readiness.without_recipients > 0 ? "bad" : "neutral"} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -90,9 +95,9 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Learner</TableHead>
-                <TableHead>Ready?</TableHead>
-                <TableHead className="pr-4">Recipients</TableHead>
+                <TableHead className="ps-4">{terms.learner.singular}</TableHead>
+                <TableHead>{t.batchDetail.columnReadyQ}</TableHead>
+                <TableHead className="pe-4">{t.batchDetail.columnRecipients}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -105,10 +110,10 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
               )}
               {readiness.learners.map((row) => (
                 <TableRow key={row.enrollment_id}>
-                  <TableCell className="pl-4 font-medium">{row.learner}</TableCell>
+                  <TableCell className="ps-4 font-medium">{row.learner}</TableCell>
                   <TableCell>
                     {row.readiness.is_ready ? (
-                      <Badge variant="secondary">Ready</Badge>
+                      <Badge variant="secondary">{t.batchDetail.badgeReady}</Badge>
                     ) : (
                       <ul className="space-y-0.5 text-sm text-warn">
                         {row.readiness.gaps.map((gap) => (
@@ -117,9 +122,9 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
                       </ul>
                     )}
                   </TableCell>
-                  <TableCell className="pr-4 text-sm">
+                  <TableCell className="pe-4 text-sm">
                     {row.blocked ? (
-                      <span className="text-bad">Nobody: add a guardian who receives reports</span>
+                      <span className="text-bad">{t.batchDetail.nobodyToSend(terms.guardian.singular.toLowerCase())}</span>
                     ) : row.recipients > 0 ? (
                       `${row.recipients} ${row.recipients === 1 ? "guardian" : "guardians"}`
                     ) : (
@@ -135,7 +140,7 @@ export default async function BatchReportsPage({ params, searchParams }: PagePro
         {can(me, "reports.generate") && (
           <Card className="h-fit">
             <CardHeader>
-              <CardTitle>Generate</CardTitle>
+              <CardTitle>{t.batchDetail.generate}</CardTitle>
               <CardDescription>
                 One PDF per learner for {current.label}, built from attendance, grades and the notes marked for the
                 report.

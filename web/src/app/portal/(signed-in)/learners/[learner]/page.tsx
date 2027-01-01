@@ -15,8 +15,10 @@ import {
   periodName,
 } from "@/lib/portal/wording";
 import { formatLocalDateShort, formatLocalRange } from "@/lib/time";
+import { defaultLocalisation } from "@/lib/i18n";
 
 export default async function PortalLearnerPage({ params }: { params: Promise<{ learner: string }> }) {
+  const { t } = defaultLocalisation;
   const { learner } = await params;
 
   let detail: PortalLearnerDetail;
@@ -42,7 +44,7 @@ export default async function PortalLearnerPage({ params }: { params: Promise<{ 
 
       {detail.enrollments.length === 0 && (
         <Card>
-          <CardContent className="pt-6 text-sm text-muted-foreground">No classes to show.</CardContent>
+          <CardContent className="pt-6 text-sm text-muted-foreground">{t.portal.noClasses}</CardContent>
         </Card>
       )}
 
@@ -53,7 +55,7 @@ export default async function PortalLearnerPage({ params }: { params: Promise<{ 
   );
 }
 
-function Enrollment({
+async function Enrollment({
   enrollment,
   showsGrades,
 }: {
@@ -61,6 +63,7 @@ function Enrollment({
   showsGrades: boolean;
 }) {
   const { attendance, grades, period } = enrollment;
+  const { t } = defaultLocalisation;
 
   return (
     <Card>
@@ -80,9 +83,9 @@ function Enrollment({
 
       <CardContent className="space-y-5 text-sm">
         <section>
-          <h2 className="mb-1 font-medium">Attendance</h2>
+          <h2 className="mb-1 font-medium">{t.portal.attendance}</h2>
           {attendance === null ? (
-            <p className="text-muted-foreground">No period is running just now.</p>
+            <p className="text-muted-foreground">{t.portal.noPeriod}</p>
           ) : (
             <>
               <p>
@@ -100,9 +103,9 @@ function Enrollment({
 
         {showsGrades && (
           <section>
-            <h2 className="mb-1 font-medium">Marks</h2>
+            <h2 className="mb-1 font-medium">{t.portal.marks}</h2>
             {grades === null ? (
-              <p className="text-muted-foreground">Nothing marked yet.</p>
+              <p className="text-muted-foreground">{t.portal.nothingMarked}</p>
             ) : (
               <>
                 <p>
@@ -120,9 +123,9 @@ function Enrollment({
         )}
 
         <section>
-          <h2 className="mb-1 font-medium">Next classes</h2>
+          <h2 className="mb-1 font-medium">{t.portal.nextClasses}</h2>
           {enrollment.next_sessions.length === 0 ? (
-            <p className="text-muted-foreground">Nothing scheduled.</p>
+            <p className="text-muted-foreground">{t.portal.nothingScheduled}</p>
           ) : (
             <ul className="space-y-1">
               {enrollment.next_sessions.map((session) => (

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Billing } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 function Outcome({ state }: { state: BillingActionState }) {
   if (state.message) {
@@ -52,14 +53,15 @@ export function PaymentMethodButton({ hasCard }: { hasCard: boolean }) {
 }
 
 function InvoiceFields({ billing }: { billing: Billing }) {
+  const t = useT();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label htmlFor="legal_name">Legal name on invoices</Label>
+        <Label htmlFor="legal_name">{t.billingForms.legalName}</Label>
         <Input id="legal_name" name="legal_name" defaultValue={billing.billing_details.legal_name ?? ""} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="billing_email">Send invoices to</Label>
+        <Label htmlFor="billing_email">{t.billingForms.sendInvoicesTo}</Label>
         <Input
           id="billing_email"
           name="billing_email"
@@ -88,6 +90,7 @@ export function CollectionForm({ billing }: { billing: Billing }) {
 }
 
 export function ConvertTrialForm({ billing }: { billing: Billing }) {
+  const t = useT();
   const [state, action, pending] = useActionState(convertTrial, {});
   const [method, setMethod] = useState<"card" | "invoice">(
     billing.payment_method.card_available ? "card" : "invoice",
@@ -96,7 +99,7 @@ export function ConvertTrialForm({ billing }: { billing: Billing }) {
   return (
     <form action={action} className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="text-xs font-medium text-muted-foreground">Plan</legend>
+        <legend className="text-xs font-medium text-muted-foreground">{t.billingForms.plan}</legend>
         {billing.available_plans.map((plan, index) => (
           <label key={plan.code} className="flex items-center gap-3 rounded-md border bg-card p-3 text-sm">
             <input type="radio" name="plan_code" value={plan.code} defaultChecked={index === 0} required />
@@ -109,7 +112,7 @@ export function ConvertTrialForm({ billing }: { billing: Billing }) {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-medium text-muted-foreground">How you will pay</legend>
+        <legend className="text-xs font-medium text-muted-foreground">{t.billingForms.howYouPay}</legend>
         <div className="flex gap-4 text-sm">
           {billing.payment_method.card_available && (
             <label className="flex items-center gap-2">
@@ -135,7 +138,7 @@ export function ConvertTrialForm({ billing }: { billing: Billing }) {
       <Button type="submit" disabled={pending || billing.available_plans.length === 0}>
         {pending ? "Working…" : method === "card" ? "Continue to add a card" : "Start the plan"}
       </Button>
-      <p className="text-xs text-muted-foreground">Everything you set up during the trial stays exactly as it is.</p>
+      <p className="text-xs text-muted-foreground">{t.billingForms.trialStays}</p>
       <Outcome state={state} />
     </form>
   );

@@ -8,16 +8,21 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe } from "@/lib/me";
 import { invitationStatusLabel } from "@/lib/people";
 import { can } from "@/lib/permissions";
 import { formatLocalDate } from "@/lib/time";
 import type { Invitation } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Team" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.team };
+}
 
 export default async function TeamPage() {
-  const me = await getMe();
+  const [me, { t }] = await Promise.all([getMe(), getLocalisation()]);
 
   if (!can(me, "users.manage")) {
     notFound();
@@ -27,18 +32,18 @@ export default async function TeamPage() {
 
   return (
     <>
-      <PageHeader title="Team" description="Invite colleagues. An invitation grants nothing until it is accepted." />
+      <PageHeader title={t.team.title} description={t.team.blurb} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card className="py-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Expires</TableHead>
-                <TableHead className="pr-4" />
+                <TableHead className="ps-4">{t.team.columnEmail}</TableHead>
+                <TableHead>{t.team.columnRole}</TableHead>
+                <TableHead>{t.common.status}</TableHead>
+                <TableHead>{t.team.columnExpires}</TableHead>
+                <TableHead className="pe-4" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -51,7 +56,7 @@ export default async function TeamPage() {
               )}
               {data.invitations.map((invitation) => (
                 <TableRow key={invitation.id}>
-                  <TableCell className="pl-4">
+                  <TableCell className="ps-4">
                     <div className="font-medium">{invitation.email}</div>
                     {invitation.invited_by && <div className="text-xs text-muted-foreground">Invited by {invitation.invited_by}</div>}
                   </TableCell>
@@ -62,7 +67,7 @@ export default async function TeamPage() {
                   <TableCell className="text-sm text-muted-foreground">
                     {invitation.status === "pending" || invitation.status === "expired" ? formatLocalDate(invitation.expires_on) : "—"}
                   </TableCell>
-                  <TableCell className="pr-4">
+                  <TableCell className="pe-4">
                     <InvitationActions invitation={invitation} />
                   </TableCell>
                 </TableRow>
@@ -73,8 +78,8 @@ export default async function TeamPage() {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>Invite someone</CardTitle>
-            <CardDescription>They get an email with a link to set a password. The link works for 7 days.</CardDescription>
+            <CardTitle>{t.team.inviteTitle}</CardTitle>
+            <CardDescription>{t.team.inviteBlurb}</CardDescription>
           </CardHeader>
           <CardContent>
             <InviteForm roles={data.roles_you_can_grant} />

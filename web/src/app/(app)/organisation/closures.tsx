@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/provider";
 
 /** Closing a day stops sessions being generated for it from here on. */
 export function ClosureForm({ branchId }: { branchId: number }) {
+  const t = useT();
   const [state, action, pending] = useActionState(addClosure.bind(null, branchId), { ok: false } as OrgResult);
   const form = useRef<HTMLFormElement>(null);
 
@@ -27,12 +29,12 @@ export function ClosureForm({ branchId }: { branchId: number }) {
     <form ref={form} action={action} className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="closure-date">Date</Label>
+          <Label htmlFor="closure-date">{t.closures.date}</Label>
           <Input id="closure-date" name="date" type="date" required aria-invalid={error("date") ? true : undefined} />
         </div>
         <div className="min-w-48 flex-1 space-y-1.5">
-          <Label htmlFor="closure-name">What it is</Label>
-          <Input id="closure-name" name="name" required maxLength={120} placeholder="Dashain, staff training, works" />
+          <Label htmlFor="closure-name">{t.closures.whatItIs}</Label>
+          <Input id="closure-name" name="name" required maxLength={120} placeholder={t.closures.examples} />
         </div>
       </div>
       {error("date") && <p className="text-xs text-bad">{error("date")}</p>}

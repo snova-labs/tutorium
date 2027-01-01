@@ -10,12 +10,14 @@ import { cellKey, changedCells, defaultStatusId, draftFrom, optionsFor, type Dra
 import { formatLocalDateShort } from "@/lib/time";
 import type { GradeBook } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const field =
   "h-8 w-full rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60";
 
 /** Rendered with a key built from the saved grades (see the page), so a save starts it afresh. */
 export function GradeGrid({ book, batchId, canEnter }: { book: GradeBook; batchId: number; canEnter: boolean }) {
+  const t = useT();
   const initial = useMemo(() => {
     const drafts: Record<string, Draft> = {};
 
@@ -79,11 +81,11 @@ export function GradeGrid({ book, batchId, canEnter }: { book: GradeBook; batchI
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b">
-              <th className="sticky left-0 z-10 bg-card px-4 py-2 text-left text-xs font-medium text-muted-foreground">
+              <th className="sticky start-0 z-10 bg-card px-4 py-2 text-start text-xs font-medium text-muted-foreground">
                 Learner
               </th>
               {book.assessments.map((assessment) => (
-                <th key={assessment.id} className="min-w-36 px-2 py-2 text-left align-bottom text-xs font-medium">
+                <th key={assessment.id} className="min-w-36 px-2 py-2 text-start align-bottom text-xs font-medium">
                   <div className="text-foreground">{assessment.title}</div>
                   <div className="font-normal text-muted-foreground">
                     {assessment.type} · {assessment.scheme.label}
@@ -99,7 +101,7 @@ export function GradeGrid({ book, batchId, canEnter }: { book: GradeBook; batchI
           <tbody>
             {book.rows.map((row) => (
               <tr key={row.enrollment_id} className="border-b last:border-0">
-                <th scope="row" className="sticky left-0 z-10 bg-card px-4 py-2 text-left font-normal">
+                <th scope="row" className="sticky start-0 z-10 bg-card px-4 py-2 text-start font-normal">
                   <div className="font-medium">{row.name}</div>
                   <div className="font-mono text-xs text-muted-foreground">{row.number}</div>
                 </th>
@@ -116,7 +118,7 @@ export function GradeGrid({ book, batchId, canEnter }: { book: GradeBook; batchI
                     <td key={assessment.id} className={cn("px-2 py-2 align-top", edited && "bg-accent")}>
                       <div className="space-y-1">
                         {kind === "rubric" ? (
-                          <div className="font-mono text-sm" title="Rubrics are scored per criterion, outside this grid.">
+                          <div className="font-mono text-sm" title={t.grades.rubricHint}>
                             {row.cells[String(assessment.id)]?.raw_score == null
                               ? "—"
                               : Number(row.cells[String(assessment.id)]?.raw_score)}
@@ -130,8 +132,8 @@ export function GradeGrid({ book, batchId, canEnter }: { book: GradeBook; batchI
                             onChange={(e) => update(key, { value: e.target.value })}
                           >
                             <option value="">—</option>
-                            <option value="pass">Pass</option>
-                            <option value="fail">Fail</option>
+                            <option value="pass">{t.grades.pass}</option>
+                            <option value="fail">{t.grades.fail}</option>
                           </select>
                         ) : options.length > 0 ? (
                           <select
@@ -166,7 +168,7 @@ export function GradeGrid({ book, batchId, canEnter }: { book: GradeBook; batchI
                             disabled={!canEnter || pending}
                             onChange={(e) => update(key, { status_id: e.target.value === "" ? null : Number(e.target.value) })}
                           >
-                            <option value="">Not recorded</option>
+                            <option value="">{t.grades.notRecorded}</option>
                             {book.submission_statuses.map((status) => (
                               <option key={status.id} value={status.id}>
                                 {status.name}

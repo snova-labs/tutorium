@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { createLearner, type NewLearnerState } from "@/app/(app)/learners/new/actions";
+import { useT } from "@/lib/i18n/provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,8 @@ import { Label } from "@/components/ui/label";
 
 const initial: NewLearnerState = { errors: {}, values: {} };
 
-export function NewLearnerForm() {
+export function NewLearnerForm({ learnerNoun, guardianNoun }: { learnerNoun: string; guardianNoun: string }) {
+  const t = useT();
   const [state, action, pending] = useActionState(createLearner, initial);
 
   const field = (name: string, label: string, props: React.ComponentProps<"input"> = {}) => (
@@ -38,7 +40,7 @@ export function NewLearnerForm() {
     <form action={action} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Learner</CardTitle>
+          <CardTitle>{learnerNoun}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {field("legal_name", "Legal name", { required: true, autoFocus: true })}
@@ -52,7 +54,7 @@ export function NewLearnerForm() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Main guardian</CardTitle>
+          <CardTitle>{t.forms.mainGuardian(guardianNoun.toLowerCase())}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
           {field("guardian_name", "Name")}
@@ -83,7 +85,7 @@ export function NewLearnerForm() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2">Two people can share a name. If this is someone new, add them anyway.</p>
+            <p className="mt-2">{t.forms.sharedName}</p>
           </AlertDescription>
         </Alert>
       )}

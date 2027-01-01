@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\User;
+use App\Support\Settings\ResolutionScope;
+use App\Support\Settings\SettingsResolver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,6 +35,12 @@ final class UserResource extends JsonResource
                 'id' => $this->tenant?->id,
                 'name' => $this->tenant?->name,
                 'status' => $this->tenant?->status,
+                // The academy's language, which is the default for everybody in it. A person's
+                // own 'locale' above wins over it: the language someone reads in is theirs, and
+                // an academy that works in two is ordinary rather than exotic (SL-512).
+                'locale' => $this->tenant === null
+                    ? null
+                    : app(SettingsResolver::class)->get('locale.language', ResolutionScope::tenant()),
             ],
         ];
     }

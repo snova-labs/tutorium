@@ -8,12 +8,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { formatLocalDateShort, withReadableDates } from "@/lib/time";
 import type { CancellationTerms } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Cancel" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.cancel };
+}
 
 /**
  * The dates come from the API, which builds them from the same object the confirmation returns.
@@ -26,18 +31,19 @@ export default async function CancelPage() {
     notFound();
   }
 
+  const { t } = await getLocalisation();
   const { data: terms } = await api<{ data: CancellationTerms }>("billing/cancellation");
 
   return (
     <>
       <PageHeader
-        title="Cancel your subscription"
-        description="What happens, and when. Read this before you decide — the last step cannot be undone."
+        title={t.cancel.title}
+        description={t.cancel.blurb}
       />
 
       {terms.already_requested && (
         <Alert className="mb-6">
-          <AlertTitle>You have already asked to cancel</AlertTitle>
+          <AlertTitle>{t.cancel.alreadyAsked}</AlertTitle>
           <AlertDescription className="space-y-3">
             <p>{withReadableDates(terms.undo)}</p>
             <ResumeForm />
@@ -47,7 +53,7 @@ export default async function CancelPage() {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>What happens to your data</CardTitle>
+          <CardTitle>{t.cancel.whatHappens}</CardTitle>
         </CardHeader>
         <CardContent>
           <ol className="space-y-4">
@@ -69,7 +75,7 @@ export default async function CancelPage() {
       <div className="mb-6 grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Taking your data with you</CardTitle>
+            <CardTitle>{t.cancel.takingData}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <p>{withReadableDates(terms.taking_your_data)}</p>
@@ -100,7 +106,7 @@ export default async function CancelPage() {
           <p className="text-muted-foreground text-sm">{withReadableDates(terms.undo)}</p>
           <CancelForm terms={terms} />
           <Button asChild variant="ghost" size="sm">
-            <Link href="/billing">Go back without cancelling</Link>
+            <Link href="/billing">{t.cancel.goBack}</Link>
           </Button>
         </CardContent>
       </Card>

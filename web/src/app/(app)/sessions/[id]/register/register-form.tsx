@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { hasChanges, marksToSave, presentStatus, type Mark } from "@/lib/register";
 import type { Register } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Rendered with a key built from the saved marks (see the page), so after a save it starts again
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
  * button per status, every mark visible at once, one save for the whole class.
  */
 export function RegisterForm({ register, canRecord }: { register: Register; canRecord: boolean }) {
+  const t = useT();
   const initial = useMemo(
     () =>
       Object.fromEntries(
@@ -157,7 +159,7 @@ export function RegisterForm({ register, canRecord }: { register: Register; canR
           </span>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">You can see this register but not change it.</p>
+        <p className="text-sm text-muted-foreground">{t.register.readOnly}</p>
       )}
     </div>
   );

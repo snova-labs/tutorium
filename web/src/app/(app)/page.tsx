@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ActionButton } from "@/app/(app)/settings/action-button";
 import { hideSetupGuide, loadSampleData, removeSampleData } from "@/app/(app)/settings/actions";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { formatLocalDateShort } from "@/lib/time";
@@ -22,7 +23,7 @@ interface Trial {
 }
 
 export default async function HomePage() {
-  const [me, terms] = await Promise.all([getMe(), getTerms()]);
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
   const manages = can(me, "settings.manage");
   const [onboarding, trial] = await Promise.all([
     api<{ data: Onboarding }>("onboarding").then((r) => r.data),
@@ -31,21 +32,20 @@ export default async function HomePage() {
 
   return (
     <>
-      <PageHeader title={`Hello, ${me.name.split(" ")[0]}`} description={me.tenant.name} />
+      <PageHeader title={t.home.greeting(me.name.split(" ")[0])} description={me.tenant.name} />
 
       {trial.in_trial && (
         <Alert className="mb-6">
           <AlertTitle>
-            Trial: {trial.days_left} {trial.days_left === 1 ? "day" : "days"} left
-            {trial.ends_on && `, ending ${formatLocalDateShort(trial.ends_on)}`}
+            {t.home.trialTitle(trial.days_left ?? 0, trial.ends_on ? formatLocalDateShort(trial.ends_on) : null)}
           </AlertTitle>
           <AlertDescription>
-            <ul className="list-disc pl-4">
+            <ul className="list-disc ps-4">
               {trial.what_happens_at_the_end?.map((line) => <li key={line}>{line}</li>)}
             </ul>
             {can(me, "billing.manage") && (
               <Button asChild size="sm" className="mt-2">
-                <Link href="/billing">Choose a plan</Link>
+                <Link href="/billing">{t.home.choosePlan}</Link>
               </Button>
             )}
           </AlertDescription>
@@ -55,10 +55,10 @@ export default async function HomePage() {
       {!onboarding.dismissed && !onboarding.complete && (
         <Card>
           <CardHeader>
-            <CardTitle>Getting set up</CardTitle>
+            <CardTitle>{t.home.settingUp}</CardTitle>
             <CardDescription>
-              {onboarding.done} of {onboarding.total} done
-              {onboarding.can_record_attendance && " · Teachers can take registers now; the rest can wait."}
+              {t.home.progress(onboarding.done, onboarding.total)}
+              {onboarding.can_record_attendance && t.home.registersWork}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -71,11 +71,12 @@ export default async function HomePage() {
                 return (
                   <li key={step.key} className="flex gap-3">
                     {step.done ? (
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" aria-label="Done" />
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" aria-label={t.home.stepDone} />
                     ) : (
-                      <Circle className="mt-0.5 size-4 shrink-0 text-faint" aria-label="Not done yet" />
+                      <Circle className="mt-0.5 size-4 shrink-0 text-faint" aria-label={t.home.stepNotDone} />
                     )}
-                    <div>
+                    {/* dir="auto": a step's title is ours, its detail is the academy's data. */}
+                    <div dir="auto">
                       <div className="text-sm font-medium">
                         {href ? (
                           <Link href={href} className="hover:underline">
@@ -98,18 +99,18 @@ export default async function HomePage() {
                     size="sm"
                     variant="outline"
                     run={removeSampleData}
-                    confirm="Remove the sample class and everything recorded in it?"
-                    pendingLabel="Removing…"
+                    confirm={t.home.removeSampleConfirm}
+                    pendingLabel={t.home.removingSample}
                   >
-                    Remove sample data
+                    {t.home.removeSample}
                   </ActionButton>
                 ) : (
-                  <ActionButton size="sm" variant="outline" run={loadSampleData} pendingLabel="Loading…">
-                    Try it with a sample class
+                  <ActionButton size="sm" variant="outline" run={loadSampleData} pendingLabel={t.home.loadingSample}>
+                    {t.home.trySample}
                   </ActionButton>
                 )}
                 <ActionButton size="sm" variant="ghost" run={hideSetupGuide}>
-                  Hide this guide
+                  {t.home.hideGuide}
                 </ActionButton>
               </div>
             )}
@@ -122,15 +123,15 @@ export default async function HomePage() {
           <Card>
             <CardHeader>
               <CardTitle>{terms.learner.plural}</CardTitle>
-              <CardDescription>Everyone you teach, and who receives their reports.</CardDescription>
+              <CardDescription>{t.home.learnersBlurb}</CardDescription>
             </CardHeader>
             <CardContent className="flex gap-2">
               <Button asChild variant="outline" size="sm">
-                <Link href="/learners">Open</Link>
+                <Link href="/learners">{t.home.open}</Link>
               </Button>
               {can(me, "learners.create") && (
                 <Button asChild variant="outline" size="sm">
-                  <Link href="/learners/import">Import a spreadsheet</Link>
+                  <Link href="/learners/import">{t.home.importSpreadsheet}</Link>
                 </Button>
               )}
             </CardContent>
@@ -139,11 +140,11 @@ export default async function HomePage() {
         <Card>
           <CardHeader>
             <CardTitle>{terms.batch.plural}</CardTitle>
-            <CardDescription>Classes, their clocks and their sessions.</CardDescription>
+            <CardDescription>{t.home.batchesBlurb(terms.session.plural.toLowerCase())}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline" size="sm">
-              <Link href="/batches">Open</Link>
+              <Link href="/batches">{t.home.open}</Link>
             </Button>
           </CardContent>
         </Card>

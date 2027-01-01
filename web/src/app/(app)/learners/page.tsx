@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type PaginatedWithColumns } from "@/lib/api";
 import { chosenColumns, LEARNER_CELLS } from "@/lib/learner-cells";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Learner } from "@/lib/types";
@@ -22,9 +23,10 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
   const page = typeof params.page === "string" ? Number(params.page) || 1 : 1;
   const askedColumns = params.columns;
 
-  const [me, terms, learners] = await Promise.all([
+  const [me, terms, { t }, learners] = await Promise.all([
     getMe(),
     getTerms(),
+    getLocalisation(),
     api<PaginatedWithColumns<Learner>>("learners", { query: { q, page } }),
   ]);
 
@@ -47,16 +49,16 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
             {can(me, "data.export") && (
               <Button asChild variant="outline">
                 {/* A route handler, not a page: a plain link, so the browser saves the file. */}
-                <a href={exportHref}>Export</a>
+                <a href={exportHref}>{t.common.export}</a>
               </Button>
             )}
             {can(me, "learners.create") && (
               <>
                 <Button asChild variant="outline">
-                  <Link href="/learners/import">Import</Link>
+                  <Link href="/learners/import">{t.common.import}</Link>
                 </Button>
                 <Button asChild>
-                  <Link href="/learners/new">Add learner</Link>
+                  <Link href="/learners/new">{t.common.addThing(terms.learner.singular.toLowerCase())}</Link>
                 </Button>
               </>
             )}
@@ -70,15 +72,15 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
         <Input
           name="q"
           defaultValue={q}
-          placeholder="Search by name or number"
-          aria-label="Search learners"
+          placeholder={t.common.searchByNameOrNumber}
+          aria-label={t.common.searchThing(terms.learner.plural.toLowerCase())}
           className="max-w-sm"
         />
 
         <details className="rounded-md border bg-card px-3 py-2 text-sm">
-          <summary className="cursor-pointer select-none">Columns</summary>
+          <summary className="cursor-pointer select-none">{t.common.columns}</summary>
           <fieldset className="mt-3 grid gap-2 sm:grid-cols-2">
-            <legend className="sr-only">Columns to show</legend>
+            <legend className="sr-only">{t.common.columnsToShow}</legend>
             {Object.entries(learners.columns).map(([key, heading]) => (
               <label key={key} className="flex items-center gap-2">
                 <input
@@ -104,7 +106,7 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
           <TableHeader>
             <TableRow>
               {columns.map((key, index) => (
-                <TableHead key={key} className={index === 0 ? "pl-4" : undefined}>
+                <TableHead key={key} className={index === 0 ? "ps-4" : undefined}>
                   {learners.columns[key]}
                 </TableHead>
               ))}
@@ -121,7 +123,7 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
             {learners.data.map((learner) => (
               <TableRow key={learner.id}>
                 {columns.map((key, index) => (
-                  <TableCell key={key} className={index === 0 ? "pl-4" : undefined}>
+                  <TableCell key={key} className={index === 0 ? "ps-4" : undefined}>
                     {LEARNER_CELLS[key]?.(learner) ?? "—"}
                   </TableCell>
                 ))}
@@ -132,19 +134,19 @@ export default async function LearnersPage({ searchParams }: PageProps<"/learner
       </Card>
 
       {lastPage > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
+        <nav aria-label={t.common.pages} className="mt-4 flex items-center justify-between text-sm">
           <span className="text-muted-foreground">
             Page {page} of {lastPage}
           </span>
           <div className="flex gap-2">
             {page > 1 && (
               <Button asChild variant="outline" size="sm">
-                <Link href={{ pathname: "/learners", query: { q, page: page - 1 } }}>Previous</Link>
+                <Link href={{ pathname: "/learners", query: { q, page: page - 1 } }}>{t.common.previous}</Link>
               </Button>
             )}
             {page < lastPage && (
               <Button asChild variant="outline" size="sm">
-                <Link href={{ pathname: "/learners", query: { q, page: page + 1 } }}>Next</Link>
+                <Link href={{ pathname: "/learners", query: { q, page: page + 1 } }}>{t.common.next}</Link>
               </Button>
             )}
           </div>

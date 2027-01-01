@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type Paginated } from "@/lib/api";
 import { formatLocalDateShort } from "@/lib/time";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Batch } from "@/lib/types";
@@ -18,13 +19,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BatchesPage() {
-  const [batches, terms, me] = await Promise.all([api<Paginated<Batch>>("batches"), getTerms(), getMe()]);
+  const [batches, terms, me, { t }] = await Promise.all([
+    api<Paginated<Batch>>("batches"),
+    getTerms(),
+    getMe(),
+    getLocalisation(),
+  ]);
 
   return (
     <>
       <PageHeader
         title={terms.batch.plural}
-        description="Each one runs on its own clock: its location's, unless one was set on it directly."
+        description={t.batches.blurb}
         actions={
           <>
             {can(me, "courses.manage") && (
@@ -45,11 +51,11 @@ export default async function BatchesPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Batch</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead>Clock</TableHead>
-              <TableHead>Runs</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead className="ps-4">{terms.batch.singular}</TableHead>
+              <TableHead>{t.common.location}</TableHead>
+              <TableHead>{t.common.clock}</TableHead>
+              <TableHead>{t.common.runs}</TableHead>
+              <TableHead>{t.common.status}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,7 +68,7 @@ export default async function BatchesPage() {
             )}
             {batches.data.map((batch) => (
               <TableRow key={batch.id}>
-                <TableCell className="pl-4">
+                <TableCell className="ps-4">
                   <Link href={`/batches/${batch.id}`} className="font-medium hover:underline">
                     {batch.name}
                   </Link>

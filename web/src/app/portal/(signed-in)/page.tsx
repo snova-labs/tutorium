@@ -4,15 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { portalApi } from "@/lib/portal/api";
 import type { PortalOverview } from "@/lib/portal/types";
+import { defaultLocalisation } from "@/lib/i18n";
 
 export default async function PortalOverviewPage() {
+  const { t } = defaultLocalisation;
   const { data } = await portalApi<{ data: PortalOverview }>("me");
 
   if (data.learners.length === 0) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Nothing to show yet</CardTitle>
+          <CardTitle>{t.portal.nothingYet}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
           Your academy has not linked you to anyone yet. They will be able to tell you why.

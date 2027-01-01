@@ -7,10 +7,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/provider";
 
 const initial: PortalSignInState = { step: "email", email: "" };
 
 export function PortalSignInForm() {
+  const t = useT();
   const [state, action, pending] = useActionState(portalSignIn, initial);
 
   if (state.step === "choose") {
@@ -40,7 +42,7 @@ export function PortalSignInForm() {
         <p className="text-sm text-muted-foreground">{state.notice ?? "Enter the code we emailed you."}</p>
 
         <div className="space-y-1.5">
-          <Label htmlFor="code">Sign-in code</Label>
+          <Label htmlFor="code">{t.forms.signInCode}</Label>
           <Input
             id="code"
             name="code"
@@ -69,7 +71,7 @@ export function PortalSignInForm() {
   return (
     <form action={action} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="email">Email address</Label>
+        <Label htmlFor="email">{t.portal.emailAddress}</Label>
         <Input
           id="email"
           name="email"

@@ -8,15 +8,21 @@ import { ProvenanceChip } from "@/components/app/provenance-chip";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
-import { getMe } from "@/lib/me";
+import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { policyProvenance } from "@/lib/register";
 import { formatLocalDate } from "@/lib/time";
 import type { Register } from "@/lib/types";
+import { getLocalisation } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Register" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.register };
+}
 
 export default async function RegisterPage({ params }: PageProps<"/sessions/[id]/register">) {
+  const [terms, { t }] = await Promise.all([getTerms(), getLocalisation()]);
   const { id } = await params;
 
   if (!/^\d+$/.test(id)) {
@@ -67,7 +73,7 @@ export default async function RegisterPage({ params }: PageProps<"/sessions/[id]
       {/* The rules are above the register on purpose: someone choosing between Late and Absent
           should see what the system will make of either, and where that rule was set. */}
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>Rules for this batch:</span>
+        <span>{t.register.rulesFor(terms.batch.singular.toLowerCase())}</span>
         {rule("late_grace_min", `${policy.late_grace_min} min grace`)}
         {rule("allow_late_join", policy.allow_late_join ? "Late counts as attended" : "Late does not count")}
         {rule("is_compulsory", policy.is_compulsory ? "Attendance compulsory" : "Attendance optional")}
@@ -76,13 +82,13 @@ export default async function RegisterPage({ params }: PageProps<"/sessions/[id]
 
       {!register.counts_in_rate && (
         <Alert className="mb-4">
-          <AlertDescription>This type of session is recorded but does not count toward attendance rates.</AlertDescription>
+          <AlertDescription>{t.register.notCounted(terms.session.singular.toLowerCase())}</AlertDescription>
         </Alert>
       )}
 
       {session.status === "cancelled" && (
         <Alert variant="warn" className="mb-4">
-          <AlertDescription>This session was cancelled.</AlertDescription>
+          <AlertDescription>{t.register.cancelled(terms.session.singular.toLowerCase())}</AlertDescription>
         </Alert>
       )}
 

@@ -3,6 +3,7 @@
 import { useActionState, useRef } from "react";
 
 import { signIn, type SignInState } from "@/app/sign-in/actions";
+import { useT } from "@/lib/i18n/provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import { Label } from "@/components/ui/label";
 const initial: SignInState = { step: "credentials", email: "" };
 
 export function SignInForm() {
+  const t = useT();
   const [state, action, pending] = useActionState(signIn, initial);
   // The password is needed again with the emailed code. Kept here, in memory, rather than in a
   // hidden field, so it is never written into the page.
@@ -33,7 +35,7 @@ export function SignInForm() {
         <p className="text-sm text-muted-foreground">{state.notice ?? "Enter the code we emailed you."}</p>
 
         <div className="space-y-1.5">
-          <Label htmlFor="code">Sign-in code</Label>
+          <Label htmlFor="code">{t.forms.signInCode}</Label>
           <Input
             id="code"
             name="code"
@@ -65,12 +67,12 @@ export function SignInForm() {
   return (
     <form action={submit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="email">Work email</Label>
+        <Label htmlFor="email">{t.forms.workEmail}</Label>
         <Input id="email" name="email" type="email" autoComplete="username" defaultValue={state.email} required autoFocus />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{t.forms.password}</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
 

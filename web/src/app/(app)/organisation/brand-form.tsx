@@ -7,13 +7,23 @@ import { type OrgResult, removeLogo, saveBrand, uploadLogo } from "@/app/(app)/o
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/provider";
 import { colorOr } from "@/lib/organisation";
 import { suggestCode } from "@/lib/setup";
 import type { Brand } from "@/lib/types";
 
 const empty: OrgResult = { ok: false };
 
-export function BrandForm({ brand, academyName }: { brand: Brand | null; academyName: string }) {
+export function BrandForm({
+  brand,
+  academyName,
+  guardianNoun,
+}: {
+  brand: Brand | null;
+  academyName: string;
+  guardianNoun: string;
+}) {
+  const t = useT();
   const [state, action, pending] = useActionState(saveBrand, empty);
   const error = (field: string) => (state.ok ? undefined : state.errors?.[field]);
 
@@ -28,7 +38,7 @@ export function BrandForm({ brand, academyName }: { brand: Brand | null; academy
       {brand && <input type="hidden" name="id" value={brand.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="brand-name">Name on reports</Label>
+          <Label htmlFor="brand-name">{t.brandForm.nameOnReports}</Label>
           <Input
             id="brand-name"
             name="name"
@@ -51,7 +61,7 @@ export function BrandForm({ brand, academyName }: { brand: Brand | null; academy
           {error("name") && <p className="text-xs text-bad">{error("name")}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="brand-code">Short code</Label>
+          <Label htmlFor="brand-code">{t.brandForm.shortCode}</Label>
           <Input
             id="brand-code"
             name="code"
@@ -67,16 +77,16 @@ export function BrandForm({ brand, academyName }: { brand: Brand | null; academy
           {error("code") ? (
             <p className="text-xs text-bad">{error("code")}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">Appears on report numbers and exports.</p>
+            <p className="text-xs text-muted-foreground">{t.brandForm.codeHelp}</p>
           )}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="sender_name">Reports come from</Label>
+          <Label htmlFor="sender_name">{t.brandForm.reportsComeFrom}</Label>
           <Input id="sender_name" name="sender_name" maxLength={120} defaultValue={brand?.sender.name ?? ""} />
           {error("sender_name") && <p className="text-xs text-bad">{error("sender_name")}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="sender_email">Reply-to address</Label>
+          <Label htmlFor="sender_email">{t.brandForm.replyTo}</Label>
           <Input
             id="sender_email"
             name="sender_email"
@@ -88,13 +98,13 @@ export function BrandForm({ brand, academyName }: { brand: Brand | null; academy
           {error("sender_email") ? (
             <p className="text-xs text-bad">{error("sender_email")}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">Where a guardian&apos;s reply goes.</p>
+            <p className="text-xs text-muted-foreground">{t.brandForm.replyHelp(guardianNoun.toLowerCase())}</p>
           )}
         </div>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Colours</legend>
+        <legend className="text-sm font-medium">{t.brandForm.colours}</legend>
         <div className="flex flex-wrap gap-6">
           {(["primary", "accent"] as const).map((key) => (
             <div key={key} className="space-y-1.5">
@@ -130,6 +140,7 @@ export function BrandForm({ brand, academyName }: { brand: Brand | null; academy
 }
 
 export function LogoField({ brand }: { brand: Brand | null }) {
+  const t = useT();
   const [state, action, pending] = useActionState(uploadLogo, empty);
   const [removal, remove, removing] = useActionState(
     async () => (brand ? removeLogo(brand.id) : empty),
@@ -150,7 +161,7 @@ export function LogoField({ brand }: { brand: Brand | null }) {
   }, [state, removal]);
 
   if (!brand) {
-    return <p className="text-sm text-muted-foreground">Save your details first, then add a logo.</p>;
+    return <p className="text-sm text-muted-foreground">{t.brandForm.saveFirst}</p>;
   }
 
   const message = (state.ok ? undefined : (state.errors?.logo ?? state.message)) ?? (removal.ok ? undefined : removal.message);
@@ -166,7 +177,7 @@ export function LogoField({ brand }: { brand: Brand | null }) {
           className="max-h-16 max-w-48 rounded border bg-white object-contain p-1"
         />
       ) : (
-        <p className="text-sm text-muted-foreground">No logo yet. Reports show your name instead.</p>
+        <p className="text-sm text-muted-foreground">{t.brandForm.noLogo}</p>
       )}
 
       <form action={action} className="flex flex-wrap items-end gap-2">

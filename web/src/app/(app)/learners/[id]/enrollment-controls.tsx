@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { statusChoices, statusConsequence } from "@/lib/settings";
 import type { EnrollmentStatusOption } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 type Mode = "closed" | "status" | "transfer";
 
@@ -29,6 +30,7 @@ export function EnrollmentControls({
   batches: { id: number; label: string }[];
   batchNoun: string;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>("closed");
   const [statusId, setStatusId] = useState("");
   const [batchId, setBatchId] = useState("");
@@ -90,7 +92,7 @@ export function EnrollmentControls({
     >
       {mode === "status" ? (
         <div className="space-y-1.5">
-          <Label htmlFor={`status-${enrollmentId}`}>New status</Label>
+          <Label htmlFor={`status-${enrollmentId}`}>{t.enrol.newStatus}</Label>
           <NativeSelect id={`status-${enrollmentId}`} value={statusId} onChange={(e) => setStatusId(e.target.value)} required>
             <option value="" disabled>
               Choose…
@@ -105,7 +107,7 @@ export function EnrollmentControls({
         </div>
       ) : (
         <div className="space-y-1.5">
-          <Label htmlFor={`batch-${enrollmentId}`}>Move to</Label>
+          <Label htmlFor={`batch-${enrollmentId}`}>{t.enrol.moveTo}</Label>
           <NativeSelect id={`batch-${enrollmentId}`} value={batchId} onChange={(e) => setBatchId(e.target.value)} required>
             <option value="" disabled>
               Choose…

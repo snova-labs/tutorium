@@ -20,7 +20,10 @@ final class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => Hash::make('password'),
-            'locale' => 'en',
+            // Null, as the column is: a locale on a user means a language that person chose
+            // for themselves, which overrides the academy's. Defaulting it to 'en' would make
+            // every user an override and leave the academy's own setting with nothing to do.
+            'locale' => null,
             'is_active' => true,
             'scope_all_branches' => false,
         ];

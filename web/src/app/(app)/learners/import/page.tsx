@@ -2,17 +2,23 @@ import type { Metadata } from "next";
 
 import { ImportWizard } from "@/app/(app)/learners/import/import-wizard";
 import { PageHeader } from "@/components/app/page-header";
+import { getLocalisation } from "@/lib/i18n/server";
+import { getTerms } from "@/lib/me";
 
-export const metadata: Metadata = { title: "Import learners" };
+export async function generateMetadata(): Promise<Metadata> {
+  const [terms, { t }] = await Promise.all([getTerms(), getLocalisation()]);
 
-export default function ImportPage() {
+  return { title: t.importWizard.pageTitle(terms.learner.plural.toLowerCase()) };
+}
+
+export default async function ImportPage() {
+  const [terms, { t }] = await Promise.all([getTerms(), getLocalisation()]);
+  const noun = terms.learner.plural.toLowerCase();
+
   return (
     <>
-      <PageHeader
-        title="Import learners"
-        description="Learners and their main guardian from a spreadsheet: checked first, then added in one go."
-      />
-      <ImportWizard />
+      <PageHeader title={t.importWizard.pageTitle(noun)} description={t.importWizard.pageBlurb(terms.learner.plural, terms.guardian.singular.toLowerCase())} />
+      <ImportWizard learnerNoun={noun} />
     </>
   );
 }

@@ -3,10 +3,17 @@ import Link from "next/link";
 
 import { SignInForm } from "@/app/sign-in/sign-in-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { defaultLocalisation } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Sign in" };
+export function generateMetadata(): Metadata {
+  const { t } = defaultLocalisation;
+
+  return { title: t.titles.signIn };
+}
 
 export default function SignInPage() {
+  const { t } = defaultLocalisation;
+
   return (
     <main className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-sm">
@@ -19,8 +26,8 @@ export default function SignInPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Sign in</CardTitle>
-            <CardDescription>Staff accounts only. Guardians and learners do not have logins.</CardDescription>
+            <CardTitle>{t.signIn.title}</CardTitle>
+            <CardDescription>{t.signIn.blurb}</CardDescription>
           </CardHeader>
           <CardContent>
             <SignInForm />

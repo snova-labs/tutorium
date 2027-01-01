@@ -7,27 +7,33 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { SettingGroup } from "@/lib/types";
 
-export const metadata: Metadata = { title: "How the academy behaves" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.behaviour };
+}
 
 export default async function BehaviourPage() {
   if (!can(await getMe(), "settings.manage")) {
     redirect("/settings");
   }
 
+  const { t } = await getLocalisation();
   const { data: groups, meta } = await api<{ data: SettingGroup[]; meta: { roles: string[] } }>("settings");
 
   return (
     <>
       <PageHeader
-        title="How the academy behaves"
-        description="Each of these says what the product does when nobody says otherwise, and where that answer came from."
+        title={t.settings.behaviourTitle}
+        description={t.settings.behaviourBlurb}
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link href="/settings">Settings</Link>
+            <Link href="/settings">{t.settings.title}</Link>
           </Button>
         }
       />

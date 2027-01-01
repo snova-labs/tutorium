@@ -9,12 +9,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Paginated } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { appliesTo, blockSummary, matchesNothing } from "@/lib/report-templates";
 import type { Brand, CourseSummary, ReportTemplate } from "@/lib/types";
 
-export const metadata: Metadata = { title: "What reports contain" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.reportTemplates };
+}
 
 interface TemplateList {
   data: ReportTemplate[];
@@ -22,7 +27,7 @@ interface TemplateList {
 }
 
 export default async function ReportTemplatesPage() {
-  const [me, terms] = await Promise.all([getMe(), getTerms()]);
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
 
   if (!can(me, "settings.manage")) {
     redirect("/settings");
@@ -40,11 +45,11 @@ export default async function ReportTemplatesPage() {
   return (
     <>
       <PageHeader
-        title="What reports contain"
-        description="Which sections a report carries, and which reports each template answers for. Reports already sent keep the sections they were sent with."
+        title={t.settings.reportsTitle}
+        description={t.settings.reportsBlurb}
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link href="/settings">Settings</Link>
+            <Link href="/settings">{t.settings.title}</Link>
           </Button>
         }
       />
@@ -55,8 +60,8 @@ export default async function ReportTemplatesPage() {
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2">
                 {template.name}
-                {template.is_default && <Badge variant="secondary">Default</Badge>}
-                {matchesNothing(template) && <Badge variant="outline">Answers for nothing</Badge>}
+                {template.is_default && <Badge variant="secondary">{t.settings.templateDefault}</Badge>}
+                {matchesNothing(template) && <Badge variant="outline">{t.settings.templateAnswersNothing}</Badge>}
               </CardTitle>
               <CardDescription>
                 {appliesTo(template, courseNoun)} · {blockSummary(template.blocks, templates.meta.blocks)}
@@ -69,13 +74,14 @@ export default async function ReportTemplatesPage() {
                   See a sample
                 </Link>
               </Button>
-              <SetupSection initiallyOpen={false} label="Change this template">
+              <SetupSection initiallyOpen={false} label={t.settings.changeTemplate}>
                 <TemplateForm
                   template={template}
                   blocks={templates.meta.blocks}
                   brands={brandChoices}
                   courses={courses}
                   courseNoun={courseNoun}
+                  guardianNoun={terms.guardian.plural.toLowerCase()}
                 />
               </SetupSection>
             </CardContent>
@@ -84,14 +90,20 @@ export default async function ReportTemplatesPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Another template</CardTitle>
+            <CardTitle>{t.settings.anotherTemplate}</CardTitle>
             <CardDescription>
               For a {courseNoun.toLowerCase()} that should report differently: a certification course without engagement
               stars, say, or a short report for a trial class.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <TemplateForm blocks={templates.meta.blocks} brands={brandChoices} courses={courses} courseNoun={courseNoun} />
+            <TemplateForm
+              blocks={templates.meta.blocks}
+              brands={brandChoices}
+              courses={courses}
+              courseNoun={courseNoun}
+              guardianNoun={terms.guardian.plural.toLowerCase()}
+            />
           </CardContent>
         </Card>
       </div>

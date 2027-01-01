@@ -6,9 +6,11 @@ import { toast } from "sonner";
 import { cancelSession, rescheduleSession } from "@/app/(app)/batches/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/provider";
 
 /** Cancel one session (with a reason) or move it, from its row. */
 export function SessionActions({ batchId, sessionId, date, time }: { batchId: number; sessionId: number; date: string; time: string }) {
+  const t = useT();
   const [mode, setMode] = useState<"closed" | "cancel" | "move">("closed");
   const [reason, setReason] = useState("");
   const [newDate, setNewDate] = useState(date);
@@ -45,8 +47,8 @@ export function SessionActions({ batchId, sessionId, date, time }: { batchId: nu
     >
       {mode === "cancel" ? (
         <Input
-          aria-label="Why it is cancelled"
-          placeholder="Why? (kept on the record)"
+          aria-label={t.sessionActions.whyCancelled}
+          placeholder={t.sessionActions.whyPlaceholder}
           required
           maxLength={255}
           className="h-8 w-56"
@@ -55,8 +57,8 @@ export function SessionActions({ batchId, sessionId, date, time }: { batchId: nu
         />
       ) : (
         <>
-          <Input aria-label="New date" type="date" required className="h-8 w-40" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
-          <Input aria-label="New time" type="time" required className="h-8 w-28" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
+          <Input aria-label={t.sessionActions.newDate} type="date" required className="h-8 w-40" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
+          <Input aria-label={t.sessionActions.newTime} type="time" required className="h-8 w-28" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
         </>
       )}
       <Button type="submit" size="sm" variant={mode === "cancel" ? "destructive" : "default"} disabled={pending}>

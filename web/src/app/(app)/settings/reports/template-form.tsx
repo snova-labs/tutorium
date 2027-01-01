@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { CourseSummary, ReportTemplate } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 export function TemplateForm({
   template,
@@ -17,6 +18,7 @@ export function TemplateForm({
   brands,
   courses,
   courseNoun,
+  guardianNoun,
 }: {
   /** Absent when adding one. */
   template?: ReportTemplate;
@@ -24,7 +26,9 @@ export function TemplateForm({
   brands: { id: number; name: string }[];
   courses: CourseSummary[];
   courseNoun: string;
+  guardianNoun: string;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(
     template ? saveTemplate.bind(null, template.id) : createTemplate,
     { ok: false } as TemplateResult,
@@ -44,7 +48,7 @@ export function TemplateForm({
     <form action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={id("name")}>Name</Label>
+          <Label htmlFor={id("name")}>{t.templateForm.name}</Label>
           <Input
             id={id("name")}
             name="name"
@@ -56,24 +60,24 @@ export function TemplateForm({
           {error("name") ? (
             <p className="text-xs text-bad">{error("name")}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">For your own list; guardians never see it.</p>
+            <p className="text-xs text-muted-foreground">{t.templateForm.nameHelp(guardianNoun)}</p>
           )}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={id("closing")}>Sign-off</Label>
+          <Label htmlFor={id("closing")}>{t.templateForm.signOff}</Label>
           <Input
             id={id("closing")}
             name="closing"
             maxLength={190}
-            placeholder="Warm regards,"
+            placeholder={t.templateForm.signOffPlaceholder}
             defaultValue={template?.closing ?? ""}
           />
-          <p className="text-xs text-muted-foreground">The last line before your name.</p>
+          <p className="text-xs text-muted-foreground">{t.templateForm.signOffHelp}</p>
         </div>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Sections</legend>
+        <legend className="text-sm font-medium">{t.templateForm.sections}</legend>
         <ul className="space-y-2">
           {Object.entries(blocks).map(([block, meaning]) => (
             <li key={block}>
@@ -106,7 +110,7 @@ export function TemplateForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={id("brand_id")}>For which brand</Label>
+          <Label htmlFor={id("brand_id")}>{t.templateForm.forWhichBrand}</Label>
           <NativeSelect id={id("brand_id")} name="brand_id" defaultValue={template?.applies_to.brand_id ?? ""}>
             <option value="">Any</option>
             {brands.map((brand) => (

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type Paginated } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { CourseSummary } from "@/lib/types";
@@ -17,7 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CoursesPage() {
-  const [me, terms, courses] = await Promise.all([getMe(), getTerms(), api<Paginated<CourseSummary>>("courses")]);
+  const [me, terms, { t }, courses] = await Promise.all([
+    getMe(),
+    getTerms(),
+    getLocalisation(),
+    api<Paginated<CourseSummary>>("courses"),
+  ]);
   const manages = can(me, "courses.manage");
   const brands = manages ? (await api<{ data: { id: number; name: string }[] }>("brands")).data : [];
 
@@ -40,9 +46,9 @@ export default async function CoursesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">{terms.course.singular}</TableHead>
-                <TableHead>Reports</TableHead>
-                <TableHead className="pr-4 text-right">{terms.batch.plural}</TableHead>
+                <TableHead className="ps-4">{terms.course.singular}</TableHead>
+                <TableHead>{t.reports.title}</TableHead>
+                <TableHead className="pe-4 text-end">{terms.batch.plural}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -55,7 +61,7 @@ export default async function CoursesPage() {
               )}
               {courses.data.map((course) => (
                 <TableRow key={course.id}>
-                  <TableCell className="pl-4">
+                  <TableCell className="ps-4">
                     <div className="font-medium">{course.name}</div>
                     <div className="font-mono text-xs text-muted-foreground">{course.code}</div>
                   </TableCell>
@@ -64,9 +70,9 @@ export default async function CoursesPage() {
                       {course.periods.label}
                       {course.periods.type === "block" && `, ${course.periods.block_weeks} weeks`}
                     </Badge>
-                    {!course.is_active && <Badge variant="outline" className="ml-1">Archived</Badge>}
+                    {!course.is_active && <Badge variant="outline" className="ms-1">{t.organisation.archived}</Badge>}
                   </TableCell>
-                  <TableCell className="pr-4 text-right">{course.batches_count ?? 0}</TableCell>
+                  <TableCell className="pe-4 text-end">{course.batches_count ?? 0}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

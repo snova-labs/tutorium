@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Usage, UsageInvoice } from "@/lib/types";
@@ -22,10 +23,14 @@ import {
   outstanding,
 } from "@/lib/usage";
 
-export const metadata: Metadata = { title: "What you are billed for" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.billedFor };
+}
 
 export default async function UsagePage() {
-  const [me, terms] = await Promise.all([getMe(), getTerms()]);
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
 
   if (!can(me, "billing.manage") && !can(me, "dashboard.tenant")) {
     notFound();
@@ -46,12 +51,12 @@ export default async function UsagePage() {
   return (
     <>
       <PageHeader
-        title="What you are billed for"
+        title={t.billing.billedFor}
         description={`The ${learners} your plan counts, as they are counted. Nothing here waits for an invoice to tell you.`}
         actions={
           can(me, "billing.manage") ? (
             <Button asChild variant="ghost" size="sm">
-              <Link href="/billing">Billing</Link>
+              <Link href="/billing">{t.billing.title}</Link>
             </Button>
           ) : undefined
         }
@@ -84,7 +89,7 @@ export default async function UsagePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>This period</CardTitle>
+            <CardTitle>{t.billing.thisPeriod}</CardTitle>
             <CardDescription>
               {formatLocalRange(usage.meter.period.start, usage.meter.period.end)} · measured through{" "}
               {formatLocalDateShort(usage.meter.measured_through)}
@@ -129,7 +134,7 @@ export default async function UsagePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>What counts</CardTitle>
+            <CardTitle>{t.billing.whatCounts}</CardTitle>
             <CardDescription>
               Which {learners} the figure above includes. The rules are the same ones the invoice uses.
             </CardDescription>
@@ -137,15 +142,15 @@ export default async function UsagePage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-sm font-medium">Counted</p>
+                <p className="text-sm font-medium">{t.billing.counted}</p>
                 <p className="text-sm text-muted-foreground">{usage.what_counts.counted.join(", ") || "None"}</p>
               </div>
               <div>
-                <p className="text-sm font-medium">Not counted</p>
+                <p className="text-sm font-medium">{t.billing.notCounted}</p>
                 <p className="text-sm text-muted-foreground">{usage.what_counts.not_counted.join(", ") || "None"}</p>
               </div>
             </div>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               {usage.what_counts.rules.map((rule) => (
                 <li key={rule}>{rule}</li>
               ))}
@@ -170,7 +175,7 @@ export default async function UsagePage() {
                     <p className="text-sm font-medium">{entitlement.key}</p>
                     {entitlement.reason && <p className="text-xs text-muted-foreground">{entitlement.reason}</p>}
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="text-sm tabular-nums">{entitlementValue(entitlement.value)}</p>
                     <p className="text-xs text-muted-foreground">
                       {entitlement.source}
@@ -188,7 +193,7 @@ export default async function UsagePage() {
         {seesInvoices && usage.licence === null && (
           <Card>
             <CardHeader>
-              <CardTitle>Invoices</CardTitle>
+              <CardTitle>{t.billing.invoices}</CardTitle>
               <CardDescription>
                 {owed.length === 0
                   ? "Every invoice is settled."
@@ -209,7 +214,7 @@ export default async function UsagePage() {
                           {item.number}
                           <Badge
                             variant={invoiceTone(item.status) === "muted" ? "outline" : "secondary"}
-                            className={`ml-2 ${invoiceTone(item.status) === "bad" ? "text-bad" : ""}`}
+                            className={`ms-2 ${invoiceTone(item.status) === "bad" ? "text-bad" : ""}`}
                           >
                             {item.status}
                           </Badge>

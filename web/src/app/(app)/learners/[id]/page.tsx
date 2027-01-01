@@ -12,13 +12,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Paginated } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe, getTerms } from "@/lib/me";
 import { attendanceSummary, hasReportRecipient, percent, sortEnrollments } from "@/lib/people";
 import { can } from "@/lib/permissions";
 import { formatLocalDate } from "@/lib/time";
 import type { AttendanceRate, Batch, EnrollmentStatusOption, LearnerDetail, PeriodAverage } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Learner" };
+export async function generateMetadata(): Promise<Metadata> {
+  const terms = await getTerms();
+
+  return { title: terms.learner.singular };
+}
 
 interface Progress {
   period: string;
@@ -46,7 +51,7 @@ export default async function LearnerPage({ params }: PageProps<"/learners/[id]"
     throw error;
   }
 
-  const [me, terms] = await Promise.all([getMe(), getTerms()]);
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
   const enrollments = sortEnrollments(learner.enrollments);
   const running = enrollments.filter((e) => e.ended_on === null);
 
@@ -119,10 +124,10 @@ export default async function LearnerPage({ params }: PageProps<"/learners/[id]"
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Classes</CardTitle>
+              <CardTitle>{t.learnerDetail.classes}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {enrollments.length === 0 && <p className="text-sm text-muted-foreground">Not enrolled in any batch yet.</p>}
+              {enrollments.length === 0 && <p className="text-sm text-muted-foreground">{t.learnerDetail.notEnrolled(terms.batch.singular.toLowerCase())}</p>}
               <ul className="divide-y">
                 {enrollments.map((enrollment) => {
                   const figures = progress.get(enrollment.id);
@@ -181,32 +186,37 @@ export default async function LearnerPage({ params }: PageProps<"/learners/[id]"
                   );
                 })}
               </ul>
-              {manages && <EnrolForm learnerId={learner.id} batches={openBatches} />}
+              {manages && <EnrolForm learnerId={learner.id} batches={openBatches} batchNoun={terms.batch.singular} />}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Guardians</CardTitle>
+              <CardTitle>{terms.guardian.plural}</CardTitle>
             </CardHeader>
             <CardContent>
-              <GuardiansPanel learnerId={learner.id} guardians={learner.guardians} canManage={can(me, "guardians.manage")} />
+              <GuardiansPanel
+                  learnerId={learner.id}
+                  guardians={learner.guardians}
+                  canManage={can(me, "guardians.manage")}
+                  guardianNoun={terms.guardian.plural.toLowerCase()}
+                />
             </CardContent>
           </Card>
         </div>
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>Details</CardTitle>
+            <CardTitle>{t.learnerDetail.details}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="space-y-3 text-sm">
-              <Detail label="Date of birth" value={learner.date_of_birth ? formatLocalDate(learner.date_of_birth) : null} />
-              <Detail label="Email" value={learner.contact.email} />
-              <Detail label="Phone" value={learner.contact.phone} />
-              <Detail label="Country" value={learner.country} />
-              <Detail label="Home timezone" value={learner.home_timezone} />
-              {learner.status.reason && <Detail label="Status reason" value={learner.status.reason} />}
+              <Detail label={t.learnerDetail.dateOfBirth} value={learner.date_of_birth ? formatLocalDate(learner.date_of_birth) : null} />
+              <Detail label={t.forms.email} value={learner.contact.email} />
+              <Detail label={t.learnerDetail.phone} value={learner.contact.phone} />
+              <Detail label={t.learnerDetail.country} value={learner.country} />
+              <Detail label={t.learnerDetail.homeTimezone} value={learner.home_timezone} />
+              {learner.status.reason && <Detail label={t.learnerDetail.statusReason} value={learner.status.reason} />}
             </dl>
           </CardContent>
         </Card>

@@ -9,8 +9,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { canonicalZone } from "@/lib/signup";
+import { useT } from "@/lib/i18n/provider";
 
 export function AcceptForm({ token, name }: { token: string; name: string | null }) {
+  const t = useT();
   const [state, action, pending] = useActionState(accept.bind(null, token), { done: false } as AcceptState);
   // Only the browser knows its timezone; on the server there is none to send.
   const zone = useSyncExternalStore(
@@ -36,11 +38,11 @@ export function AcceptForm({ token, name }: { token: string; name: string | null
       {/* The browser's own timezone, so times are shown in the newcomer's clock from day one. */}
       <input type="hidden" name="timezone" value={zone} />
       <div className="space-y-1.5">
-        <Label htmlFor="name">Your name</Label>
+        <Label htmlFor="name">{t.invitation.yourName}</Label>
         <Input id="name" name="name" defaultValue={name ?? ""} autoComplete="name" />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="password">Choose a password</Label>
+        <Label htmlFor="password">{t.invitation.choosePassword}</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required aria-invalid={state.passwordError ? true : undefined} />
         <p className={state.passwordError ? "text-xs text-bad" : "text-xs text-muted-foreground"}>
           {state.passwordError ?? "At least 12 characters. A short phrase works well."}

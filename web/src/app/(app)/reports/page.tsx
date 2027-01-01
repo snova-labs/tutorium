@@ -9,17 +9,22 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
-import { getMe } from "@/lib/me";
+import { getLocalisation } from "@/lib/i18n/server";
+import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { deliverySummary, retryable } from "@/lib/reports";
 import { formatDateTimeIn } from "@/lib/time";
 import type { ArchivedReport } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Reports" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.reports };
+}
 
 /** Every report generated, newest first: what was sent, to whom, and what to do about a failure. */
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
-  const me = await getMe();
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
 
   if (!can(me, "reports.view_archive")) {
     notFound();
@@ -39,7 +44,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   return (
     <>
       <PageHeader
-        title="Reports"
+        title={t.reports.title}
         description={
           reports.meta.total > reports.data.length
             ? `The newest ${reports.data.length} of ${reports.meta.total}.`
@@ -48,7 +53,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         actions={
           filtered && (
             <Button asChild variant="ghost" size="sm">
-              <Link href="/reports">Show all</Link>
+              <Link href="/reports">{t.reports.showAll}</Link>
             </Button>
           )
         }
@@ -58,12 +63,12 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Report</TableHead>
-              <TableHead>Learner</TableHead>
-              <TableHead>Period</TableHead>
-              <TableHead>Generated</TableHead>
-              <TableHead>Delivery</TableHead>
-              <TableHead className="pr-4 text-right" />
+              <TableHead className="ps-4">{t.reports.columnReport}</TableHead>
+              <TableHead>{terms.learner.singular}</TableHead>
+              <TableHead>{terms.period.singular}</TableHead>
+              <TableHead>{t.reports.columnGenerated}</TableHead>
+              <TableHead>{t.reports.columnDelivery}</TableHead>
+              <TableHead className="pe-4 text-end" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -80,7 +85,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
 
               return (
                 <TableRow key={report.id}>
-                  <TableCell className="pl-4 font-mono text-xs">{report.number}</TableCell>
+                  <TableCell className="ps-4 font-mono text-xs">{report.number}</TableCell>
                   <TableCell className="font-medium">{report.learner}</TableCell>
                   <TableCell>{report.period}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDateTimeIn(report.generated_at_utc, zone)}</TableCell>
@@ -92,7 +97,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
                       </div>
                     ))}
                   </TableCell>
-                  <TableCell className="pr-4">
+                  <TableCell className="pe-4">
                     <ReportActions
                       reportId={report.id}
                       sent={report.deliveries.length > 0}

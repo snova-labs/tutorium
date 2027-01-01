@@ -10,14 +10,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { getLocalisation } from "@/lib/i18n/server";
 import { getMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Onboarding, Preset, Terms } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Settings" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.settings };
+}
 
 export default async function SettingsPage() {
-  const me = await getMe();
+  const [me, { t }] = await Promise.all([getMe(), getLocalisation()]);
 
   if (!can(me, "settings.manage")) {
     redirect("/");
@@ -31,12 +36,12 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="What things are called, and the defaults your academy starts from." />
+      <PageHeader title={t.settings.title} description={t.settings.blurb} />
 
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Wording</CardTitle>
+            <CardTitle>{t.settings.wording}</CardTitle>
             <CardDescription>
               Call things what your academy calls them. Only the words change: links, exports and integrations keep working.
             </CardDescription>
@@ -48,7 +53,7 @@ export default async function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Presets</CardTitle>
+            <CardTitle>{t.settings.presets}</CardTitle>
             <CardDescription>
               A preset adds statuses, grading scales and wording suited to a kind of academy. Applying one again is safe: anything you
               have already changed is left as you left it.
@@ -60,7 +65,7 @@ export default async function SettingsPage() {
                 <li key={preset.code} className="flex flex-col rounded-lg border p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-medium">{preset.name}</div>
-                    {onboarding.preset === preset.code && <Badge variant="secondary">In use</Badge>}
+                    {onboarding.preset === preset.code && <Badge variant="secondary">{t.settings.inUse}</Badge>}
                   </div>
                   {preset.summary && <p className="mt-1 text-sm text-muted-foreground">{preset.summary}</p>}
                   <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
@@ -77,7 +82,7 @@ export default async function SettingsPage() {
                       variant="outline"
                       run={applyPreset.bind(null, preset.code)}
                       confirm={`Add what “${preset.name}” sets? Nothing you have already changed is overwritten.`}
-                      pendingLabel="Applying…"
+                      pendingLabel={t.settings.applying}
                     >
                       {onboarding.preset === preset.code ? "Apply again" : "Apply"}
                     </ActionButton>
@@ -90,7 +95,7 @@ export default async function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>What reports contain</CardTitle>
+            <CardTitle>{t.settings.reportsTitle}</CardTitle>
             <CardDescription>
               Which sections a report carries, and which reports each template answers for. Reports already sent keep the
               sections they were sent with.
@@ -98,14 +103,14 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <Button asChild size="sm" variant="outline">
-              <Link href="/settings/reports">Report templates</Link>
+              <Link href="/settings/reports">{t.settings.reportTemplates}</Link>
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>How the academy behaves</CardTitle>
+            <CardTitle>{t.settings.behaviourTitle}</CardTitle>
             <CardDescription>
               Registers, guardians, grading, periods, reports and sign-in codes — each with where its current answer
               came from: you, your preset, or the product&apos;s own default.
@@ -113,14 +118,14 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <Button asChild size="sm" variant="outline">
-              <Link href="/settings/behaviour">Settings and their origin</Link>
+              <Link href="/settings/behaviour">{t.settings.behaviourLink}</Link>
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Your lists</CardTitle>
+            <CardTitle>{t.settings.listsTitle}</CardTitle>
             <CardDescription>
               Session types, note categories and learner statuses: the small lists the rest of the product chooses
               from. A preset filled them in, and an academy always needs its own.
@@ -128,14 +133,14 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <Button asChild size="sm" variant="outline">
-              <Link href="/settings/lists">Your lists</Link>
+              <Link href="/settings/lists">{t.settings.listsTitle}</Link>
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Getting started</CardTitle>
+            <CardTitle>{t.settings.gettingStarted}</CardTitle>
             <CardDescription>
               Setup guide: {onboarding.done} of {onboarding.total} steps done
               {onboarding.dismissed ? ", hidden from the home page." : "."}
@@ -152,13 +157,13 @@ export default async function SettingsPage() {
                 size="sm"
                 variant="outline"
                 run={removeSampleData}
-                confirm="Remove the sample class and everything recorded in it?"
-                pendingLabel="Removing…"
+                confirm={t.home.removeSampleConfirm}
+                pendingLabel={t.home.removingSample}
               >
                 Remove sample data
               </ActionButton>
             ) : (
-              <ActionButton size="sm" variant="outline" run={loadSampleData} pendingLabel="Loading…">
+              <ActionButton size="sm" variant="outline" run={loadSampleData} pendingLabel={t.home.loadingSample}>
                 Load a sample class to try things out
               </ActionButton>
             )}

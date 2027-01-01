@@ -5,8 +5,13 @@ import { ConfirmForm } from "@/app/sign-up/confirm/[token]/confirm-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
+import { defaultLocalisation } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Confirm your account" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = defaultLocalisation;
+
+  return { title: t.titles.confirmAccount };
+}
 
 interface Pending {
   academy: string;

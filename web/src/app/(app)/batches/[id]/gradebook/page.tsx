@@ -10,12 +10,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/api-error";
-import { getMe } from "@/lib/me";
+import { getLocalisation } from "@/lib/i18n/server";
+import { getMe, getTerms } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { formatLocalDate } from "@/lib/time";
 import type { GradeBook, GradingVocabularies } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Grade book" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getLocalisation();
+
+  return { title: t.titles.gradeBook };
+}
 
 interface Periods {
   current: { label: string };
@@ -47,7 +52,7 @@ export default async function GradeBookPage({ params, searchParams }: PageProps<
     throw error;
   }
 
-  const me = await getMe();
+  const [me, terms, { t }] = await Promise.all([getMe(), getTerms(), getLocalisation()]);
   const manages = can(me, "assessments.manage");
   // Only for whoever may add one: the lists are the vocabularies that form picks from.
   const vocabularies = manages
@@ -60,7 +65,7 @@ export default async function GradeBookPage({ params, searchParams }: PageProps<
   return (
     <>
       <PageHeader
-        title="Grade book"
+        title={t.batchDetail.gradeBook}
         description={`${book.period.label}: ${formatLocalDate(book.period.starts_local_date)} to ${formatLocalDate(
           book.period.ends_local_date,
         )}, in the batch's clock (${book.period.timezone})`}
@@ -68,23 +73,23 @@ export default async function GradeBookPage({ params, searchParams }: PageProps<
           <>
             {previous && (
               <Button asChild variant="outline" size="sm">
-                <Link href={{ pathname: `/batches/${id}/gradebook`, query: { period: previous.label } }}>Previous period</Link>
+                <Link href={{ pathname: `/batches/${id}/gradebook`, query: { period: previous.label } }}>{t.batchDetail.previousPeriod(terms.period.singular.toLowerCase())}</Link>
               </Button>
             )}
             {next && (
               <Button asChild variant="outline" size="sm">
-                <Link href={{ pathname: `/batches/${id}/gradebook`, query: { period: next.label } }}>Next period</Link>
+                <Link href={{ pathname: `/batches/${id}/gradebook`, query: { period: next.label } }}>{t.batchDetail.nextPeriod(terms.period.singular.toLowerCase())}</Link>
               </Button>
             )}
             <Button asChild variant="ghost" size="sm">
-              <Link href={`/batches/${id}`}>Back to batch</Link>
+              <Link href={`/batches/${id}`}>{t.batchDetail.backToBatch(terms.batch.singular.toLowerCase())}</Link>
             </Button>
           </>
         }
       />
 
       {vocabularies && vocabularies.assessment_types.length > 0 && (
-        <SetupSection initiallyOpen={book.assessments.length === 0} label="Add an assessment">
+        <SetupSection initiallyOpen={book.assessments.length === 0} label={t.batchDetail.addAssessment(terms.assessment.singular.toLowerCase())}>
           <Card>
             <CardContent className="pt-6">
               <NewAssessment batchId={Number(id)} period={book.period} vocabularies={vocabularies} />

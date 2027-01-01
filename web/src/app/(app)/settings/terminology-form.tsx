@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TERM_KEYS } from "@/lib/settings";
 import type { TermKey, Terms } from "@/lib/types";
+import { useT } from "@/lib/i18n/provider";
 
 export function TerminologyForm({ terms, defaults }: { terms: Terms; defaults: Terms }) {
+  const t = useT();
   const [edited, setEdited] = useState<Terms>(terms);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
@@ -30,9 +32,9 @@ export function TerminologyForm({ terms, defaults }: { terms: Terms; defaults: T
       }}
     >
       <div className="grid grid-cols-[1fr_1fr_1fr] gap-x-3 gap-y-2 text-sm">
-        <div className="text-xs font-medium text-muted-foreground">What it is</div>
+        <div className="text-xs font-medium text-muted-foreground">{t.terminology.whatItIs}</div>
         <div className="text-xs font-medium text-muted-foreground">One</div>
-        <div className="text-xs font-medium text-muted-foreground">Many</div>
+        <div className="text-xs font-medium text-muted-foreground">{t.terminology.many}</div>
         {TERM_KEYS.map(({ key, meaning }) => (
           <TermRow
             key={key}
@@ -52,7 +54,7 @@ export function TerminologyForm({ terms, defaults }: { terms: Terms; defaults: T
         <Button type="button" variant="ghost" disabled={pending} onClick={() => setEdited(defaults)}>
           Put back the original words
         </Button>
-        <p className="text-xs text-muted-foreground">Used everywhere: on screens, reports and emails.</p>
+        <p className="text-xs text-muted-foreground">{t.terminology.usedEverywhere}</p>
       </div>
     </form>
   );

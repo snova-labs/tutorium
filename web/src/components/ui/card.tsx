@@ -28,15 +28,26 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/*
+ * dir="auto" on the text-bearing primitives (SL-512).
+ *
+ * These carry a mix of our own translated strings and the academy's own data, and the two are
+ * not always in the same script: a Latin name inside an Arabic interface is ordinary. Without
+ * it the browser lays each one out in the surrounding direction, which moves the full stop of
+ * an English sentence to the wrong end and reorders the digits in "5 of 6 done". It is a
+ * default, not a lock: a caller can still pass dir to override it.
+ */
 function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="card-title" className={cn("leading-none font-semibold", className)} {...props} />
+    <div dir="auto"
+      data-slot="card-title" className={cn("leading-none font-semibold", className)} {...props} />
   );
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
+      dir="auto"
       data-slot="card-description"
       className={cn("text-muted-foreground text-sm", className)}
       {...props}
