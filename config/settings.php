@@ -37,6 +37,12 @@ return [
         'locale.week_start' => 'monday',
         'locale.weekend_days' => ['saturday', 'sunday'],
 
+        // Portals
+        // Off until an academy turns it on. Switching it on hands every linked guardian a way
+        // in, and that is a decision about other people's children, not a default.
+        'portal.enabled' => false,
+        'portal.shows_grades' => true,
+
         // Reporting
         'reports.include_notes' => true,
         'reports.require_review_before_send' => true,
@@ -166,6 +172,24 @@ return [
                     'type' => 'switch',
                     'label' => 'A report is reviewed before it is sent',
                     'help' => 'Somebody who can generate reports is not enough; sending needs a second pair of eyes.',
+                ],
+            ],
+        ],
+
+        'portal' => [
+            'name' => 'Guardian and learner portal',
+            'keys' => [
+                'portal.enabled' => [
+                    'type' => 'switch',
+                    'label' => 'Guardians and adult learners can sign in',
+                    'help' => 'A read-only view of their own attendance, grades and reports. '
+                        .'They sign in with a code emailed to the address you already hold; no password, no account.',
+                ],
+                'portal.shows_grades' => [
+                    'type' => 'switch',
+                    'label' => 'Show grades as they are entered',
+                    'help' => 'Off: the portal shows attendance and finished reports only, so marks are seen '
+                        .'first on a report somebody has checked.',
                 ],
             ],
         ],
