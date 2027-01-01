@@ -36,6 +36,7 @@ invalidates no reference.
 - `LEARNER-IMPORT.md` — importing learners and guardians from a spreadsheet: template, preview, commit
 - `LEARNER-EXPORT.md` — exporting the learner list: one query and one column catalogue behind both the screen and the file, and who may download one
 - `PORTAL.md` — the read-only portal for guardians and adult learners: who gets one, what it shows, and what it never shows.
+- `LOAD-TEST.md` — the nightly run at thirty academies of five hundred: how to measure it, what it measured, and why the cost of a report is the PDF rather than the database
 
 ## Regenerating
 
