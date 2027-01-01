@@ -52,7 +52,7 @@ final class SettingsApiTest extends TestCase
         $response = $this->getJson('/api/v1/settings')->assertOk();
 
         $this->assertSame(
-            ['people', 'attendance', 'grading', 'periods', 'reports', 'locale', 'security'],
+            ['people', 'attendance', 'grading', 'periods', 'reports', 'portal', 'locale', 'security'],
             array_column((array) $response->json('data'), 'key'),
         );
 

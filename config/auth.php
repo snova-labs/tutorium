@@ -45,7 +45,17 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Declared rather than left to Sanctum, which registers a `sanctum` guard with no
+        // provider at all: that guard authenticates *any* token holder, so an operator's console
+        // token — and, once portals existed, a guardian's — would resolve against the staff API
+        // and be refused only by whatever permission check the controller happened to run first.
+        // Naming the provider makes the staff API answer to staff and nobody else.
+        'sanctum' => ['driver' => 'sanctum', 'provider' => 'users'],
         'operator' => ['driver' => 'sanctum', 'provider' => 'operators'],
+        // No provider: the portal's principal is a guardian in one academy and a learner in
+        // another, and both are legitimate. Which model it is, and that the token was minted for
+        // the portal at all, is settled by EnsurePortalAccess rather than guessed here.
+        'portal' => ['driver' => 'sanctum', 'provider' => null],
     ],
 
     /*

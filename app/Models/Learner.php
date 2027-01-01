@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\RecipientType;
 use App\Support\Audit\Auditable;
+use App\Support\Portal\PortalSubject;
 use App\Support\Tenancy\BelongsToTenant;
 use Database\Factories\LearnerFactory;
+use Illuminate\Auth\Authenticatable as AuthenticatableTrait;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * A person who learns here.
@@ -23,10 +29,10 @@ use Illuminate\Support\Collection;
  * enrollment instead, so a learner who moves between batches carries their history with them
  * rather than dragging it out of context.
  */
-final class Learner extends Model
+final class Learner extends Model implements Authenticatable, PortalSubject
 {
     /** @use HasFactory<LearnerFactory> */
-    use Auditable, BelongsToTenant, HasFactory, SoftDeletes;
+    use Auditable, AuthenticatableTrait, BelongsToTenant, HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'tenant_id', 'number', 'legal_name', 'preferred_name', 'sort_name',
@@ -93,6 +99,54 @@ final class Learner extends Model
             ->orWhere('number', 'like', $like)
             ->orWhereHas('guardians', fn (Builder $g) => $g
                 ->where('name', 'like', $like)->orWhere('email', 'like', $like)));
+    }
+
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->email;
+    }
+
+    /**
+     * There is no password here, and that is the design.
+     *
+     * A portal sign-in is a code sent to the address the academy already holds: possession of the
+     * inbox is the whole credential. Nothing in this application authenticates these records by
+     * password, so the contract's password accessors are never reached.
+     */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
+    public function portalEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function portalName(): string
+    {
+        return $this->displayName();
+    }
+
+    /**
+     * Themselves, and nobody else.
+     *
+     * @return Collection<int, self>
+     */
+    public function portalLearners(): Collection
+    {
+        /** @var Collection<int, self> */
+        return new Collection([$this]);
+    }
+
+    public function portalTenant(): ?Tenant
+    {
+        return $this->tenant;
+    }
+
+    public function portalKind(): RecipientType
+    {
+        return RecipientType::Learner;
     }
 
     public function auditModule(): string
