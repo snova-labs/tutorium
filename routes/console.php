@@ -39,3 +39,7 @@ Schedule::call(fn () => app(SignupService::class)->purgeExpired())
 // after Sunday's backup, so it always restores the newest one.
 Schedule::command('platform:backup')->dailyAt('01:30')->name('backup')->withoutOverlapping();
 Schedule::command('platform:restore-drill')->weeklyOn(0, '03:00')->name('restore-drill')->withoutOverlapping();
+
+// Monthly, after the night's backup: a month only becomes archivable when the calendar turns, so
+// a nightly run would do nothing on 29 nights out of 30 and this has a table lock in it.
+Schedule::command('platform:audit-archive')->monthlyOn(1, '04:00')->name('audit-archive')->withoutOverlapping();

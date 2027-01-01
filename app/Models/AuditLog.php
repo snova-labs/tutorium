@@ -57,4 +57,16 @@ final class AuditLog extends Model
     {
         throw new \LogicException('Audit entries are append-only and cannot be updated.');
     }
+
+    /**
+     * Nor deleted through the model.
+     *
+     * Archival (SL-905) does remove rows, but only once the month is safely on disk and read back,
+     * and it goes through its own named connection in AuditArchiver rather than through here.
+     * Anything calling delete() on an entry is doing something else, and should not be able to.
+     */
+    public function delete(): bool
+    {
+        throw new \LogicException('Audit entries are append-only. Archive them with platform:audit-archive.');
+    }
 }
