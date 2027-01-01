@@ -160,7 +160,7 @@ $presets = [
         'settings' => [
             'locale.week_start' => 'sunday',
             'locale.weekend_days' => ['saturday'],
-            'locale.secondary_calendar' => 'bikram_sambat',
+            'locale.calendar' => 'bikram_sambat',
         ],
         'sequences' => [
             'learner' => ['prefix' => 'STU', 'separator' => '-', 'pad_width' => 4, 'start' => 1],
@@ -245,7 +245,7 @@ $presets = [
             // The assumption that a weekend is Saturday and Sunday is the single most common way
             // school software fails outside its home country.
             'locale.weekend_days' => ['friday', 'saturday'],
-            'locale.secondary_calendar' => 'hijri',
+            'locale.calendar' => 'hijri',
         ],
         'grading_schemes' => [
             ['CEFR', 'CEFR', 'level', ['ladder' => ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']]],

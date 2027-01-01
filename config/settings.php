@@ -199,9 +199,17 @@ return [
             'keys' => [
                 'locale.calendar' => [
                     'type' => 'choice',
-                    'label' => 'Calendar',
-                    'help' => 'The calendar dates are shown in. Stored dates never change.',
-                    'choices' => ['gregorian' => 'Gregorian', 'bikram_sambat' => 'Bikram Sambat', 'hijri' => 'Hijri'],
+                    'label' => 'A second calendar beside the Gregorian one',
+                    'help' => 'Shown next to every date a person reads, never instead of it. Dates are stored '
+                        .'and sent as Gregorian whatever this says, so an export, an invoice and the API are '
+                        .'unaffected.',
+                    'choices' => [
+                        'gregorian' => 'Gregorian only',
+                        'bikram_sambat' => 'Bikram Sambat (Nepal)',
+                        'hijri' => 'Hijri',
+                        'jalali' => 'Jalali (Iran, Afghanistan)',
+                        'buddhist_era' => 'Buddhist Era (Thailand)',
+                    ],
                 ],
             ],
         ],

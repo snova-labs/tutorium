@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { secondCalendarSpan } from "@/lib/calendars";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -64,6 +65,7 @@ export default async function GradeBookPage({ params, searchParams }: PageProps<
         description={`${book.period.label}: ${formatLocalDate(book.period.starts_local_date)} to ${formatLocalDate(
           book.period.ends_local_date,
         )}, in the batch's clock (${book.period.timezone})`}
+        secondary={secondCalendarSpan(book.period)}
         actions={
           <>
             {previous && (

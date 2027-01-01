@@ -43,6 +43,12 @@
                 <div class="brand">{{ $snapshot['brand_name'] }}</div>
                 <div class="sub">{{ $snapshot['course_name'] }} · {{ $snapshot['batch_name'] }}
                     · {{ $snapshot['period']['label'] }}</div>
+                {{-- Beside the Gregorian period, never instead of it: whoever receives this may
+                     read either, and a report is forwarded to people who did not choose the
+                     academy's setting. --}}
+                @if (! empty($snapshot['period']['second']))
+                    <div class="sub">{{ $snapshot['period']['second']['span'] }}</div>
+                @endif
             </td>
             @if (! empty($logo))
                 <td style="width: 140px; text-align: right; vertical-align: top;">

@@ -43,6 +43,11 @@ final class ReportDataBuilder
             periodLabel: $period->label,
             periodStart: $period->startsLocalDate->toDateString(),
             periodEnd: $period->endsLocalDate->toDateString(),
+            periodSecond: $period->startsSecond === null ? null : [
+                'calendar' => $period->startsSecond->calendar->value,
+                'label' => $period->startsSecond->calendar->label(),
+                'span' => $period->secondCalendarSpan(),
+            ],
             attendance: $attendance->toArray(),
             average: $average->toArray(),
             assessments: $assessments,

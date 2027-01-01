@@ -36,6 +36,7 @@ invalidates no reference.
 - `LEARNER-IMPORT.md` — importing learners and guardians from a spreadsheet: template, preview, commit
 - `LEARNER-EXPORT.md` — exporting the learner list: one query and one column catalogue behind both the screen and the file, and who may download one
 - `PORTAL.md` — the read-only portal for guardians and adult learners: who gets one, what it shows, and what it never shows.
+- `SECOND-CALENDARS.md` — showing Bikram Sambat, Hijri, Jalali or the Buddhist era beside every Gregorian date, without changing what is stored or sent
 
 ## Regenerating
 
