@@ -20,6 +20,7 @@ use App\Models\EmailTemplate;
 use App\Models\Enrollment;
 use App\Models\EnrollmentStatus;
 use App\Models\EnrollmentStatusHistory;
+use App\Models\ErrorEvent;
 use App\Models\Grade;
 use App\Models\GradeRubricScore;
 use App\Models\GradingScheme;
@@ -177,6 +178,11 @@ return [
         // A provider's event arrives before we know whose it is. The tenant is read from its
         // payload and every change it causes is applied inside that tenant (WebhookProcessor).
         WebhookEvent::class,
+        // A fault belongs to the release, not to an academy, and the one worth looking at
+        // first is usually the one hitting several at once. The tenant_id it carries is a
+        // plain reference for whoever is diagnosing, not ownership: the table is read only
+        // through the operator console, and never from a tenant's own request (SL-414).
+        ErrorEvent::class,
     ],
 
 ];

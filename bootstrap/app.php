@@ -10,6 +10,8 @@ use App\Http\Middleware\EnsureOperator;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\PreserveFloatTypes;
 use App\Http\Middleware\RestrictImpersonatedAccess;
+use App\Models\ErrorEvent;
+use App\Support\Errors\ErrorTracker;
 use App\Support\Http\TrustedProxies;
 use App\Support\Tenancy\RequiresTenant;
 use App\Support\Tenancy\ResolveTenant;
@@ -94,6 +96,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => route('sign-in'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Everything worth reporting is also recorded and alerted on, so that a broken release
+        // is noticed by us rather than by a customer (SL-414). This runs alongside the normal
+        // log, not instead of it, and ErrorTracker swallows its own failures: an error inside
+        // the error tracker must never replace the one being reported.
+        $exceptions->report(function (Throwable $e): void {
+            if (! (bool) config('errors.enabled', true)) {
+                return;
+            }
+
+            app(ErrorTracker::class)->record($e, ErrorEvent::EXCEPTION, [
+                'origin' => ErrorTracker::origin(),
+            ]);
+        });
+
         // A tenancy failure is a programming error, not something to explain to a caller: loud
         // in the logs, generic on screen.
         $exceptions->render(function (TenancyException $e) {
