@@ -28,12 +28,14 @@ invalidates no reference.
 - `SIGN-IN.md` — emailed sign-in codes for operators and academy staff, the optional authenticator app and recovery codes
 - `BILLING-PAYMENT-METHOD.md` — how an academy adds a card, sees what it pays with, switches to invoicing, and converts a trial in one step
 - `BILLING-INVOICE-PDF.md` — invoices as documents: one set of figures behind both the API and the PDF, what a draft says, who may download one
+- `WELCOME-SEQUENCE.md` — onboarding emails chosen by what an academy has set up, not by elapsed days
 - `CANCELLATION.md` — what an academy is told before cancelling, the three dates, and the sweep that makes them true
 - `DEPLOYMENT.md` — staging and production on the Oracle server: images, Portainer stacks, Cloudflare Tunnel or Nginx Proxy Manager, promotion and rollback, nightly backups and the weekly restore drill
 - `SELF-HOSTED.md` — a school running its own copy: one command to install, one to upgrade, and how to roll back when an upgrade goes wrong
 - `SELF-HOSTED-LICENCE.md` — self-hosted installs: the signed licence file, verifying it offline, what a full cap or an expired licence does and does not stop
 - `LEARNER-IMPORT.md` — importing learners and guardians from a spreadsheet: template, preview, commit
 - `LEARNER-EXPORT.md` — exporting the learner list: one query and one column catalogue behind both the screen and the file, and who may download one
+- `PORTAL.md` — the read-only portal for guardians and adult learners: who gets one, what it shows, and what it never shows.
 - `SECOND-CALENDARS.md` — showing Bikram Sambat, Hijri, Jalali or the Buddhist era beside every Gregorian date, without changing what is stored or sent
 
 ## Regenerating
